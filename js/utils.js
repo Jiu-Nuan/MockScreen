@@ -30,19 +30,19 @@ export function drawRoundedRect(ctx, x, y, width, height, radius) {
  * @param {number} maxWidth - 文本行的最大宽度。
  * @param {number} lineHeight - 行高。
  */
-export function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
-    const words = text.split('');
+export function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, field) {
+    const words = Array.from(text);
     let line = '';
     let testY = y;
     for(let n = 0; n < words.length; n++) {
         const testLine = line + words[n];
         if (ctx.measureText(testLine).width > maxWidth && n > 0) {
-            ctx.fillText(line, x, testY);
+            ctx.fillText(line, x, testY, undefined, field);
             line = words[n];
             testY += lineHeight;
         } else {
             line = testLine;
         }
     }
-    ctx.fillText(line, x, testY);
+    ctx.fillText(line, x, testY, undefined, field);
 }

@@ -218,10 +218,10 @@ export const template = {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#000000';
         ctx.font = mc.merchantNameFont;
-        ctx.fillText(controls.merchantName, config.canvasWidth / 2, mc.merchantNameY);
+        ctx.fillText(controls.merchantName, config.canvasWidth / 2, mc.merchantNameY, undefined, 'merchant');
         
         ctx.font = mc.amountFont;
-        ctx.fillText(`-${parseFloat(controls.amount || 0).toFixed(2)}`, config.canvasWidth / 2, mc.amountY);
+        ctx.fillText(`-${parseFloat(controls.amount || 0).toFixed(2)}`, config.canvasWidth / 2, mc.amountY, undefined, 'amountCents');
 
         // --- [保留] 绘制账单详情列表 ---
         const dl = config.detailsList;
@@ -233,10 +233,11 @@ export const template = {
             ctx.font = dl.labelFont;
             ctx.fillStyle = dl.labelColor;
             ctx.fillText(label, dl.leftX, currentY);
+            const field = { '支付时间':'paidAt','当前状态':'status','商品':'product','商品说明':'product','商户全称':'merchantFullName','收款方全称':'merchantFullName','支付方式':'paymentMethod','付款方式':'paymentMethod','交易单号':'transactionId','支付宝交易号':'transactionId','商户单号':'merchantId','商家订单号':'merchantId','收单机构':'acquirer','清算机构':'clearingHouse' }[label];
             ctx.font = dl.valueFont;
             ctx.fillStyle = dl.valueColor;
             const valueWidth = config.canvasWidth - dl.rightX - dl.leftX;
-            if (value) ctx.fillText(value, dl.rightX, currentY, valueWidth);
+            if (value) ctx.fillText(value, dl.rightX, currentY, valueWidth, field);
 
             if (value2) {
                 ctx.fillStyle = dl.subValueColor;

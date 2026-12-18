@@ -265,9 +265,9 @@ export const template = {
             ctx.restore(); 
         }
         ctx.font = mc.shopNameFont; ctx.fillStyle = '#333333'; ctx.textAlign = 'center';
-        ctx.fillText(controls.shopName, config.canvasWidth / 2, mc.shopNameY);
+        ctx.fillText(controls.shopName, config.canvasWidth / 2, mc.shopNameY, undefined, 'merchant');
         ctx.font = mc.amountFont;
-        ctx.fillText(`-${parseFloat(controls.amount || 0).toFixed(2)}`, config.canvasWidth / 2, mc.amountY);
+        ctx.fillText(`-${parseFloat(controls.amount || 0).toFixed(2)}`, config.canvasWidth / 2, mc.amountY, undefined, 'amountCents');
         
         // --- 3. [保留] 绘制底部详情列表 ---
         const dl = config.detailsList; 
@@ -278,16 +278,17 @@ export const template = {
         const drawRow = (label, value, hasArrow = false) => {
             ctx.font = dl.labelFont; ctx.fillStyle = dl.labelColor; 
             ctx.fillText(label, dl.leftX, currentY);
+            const field = { '支付时间':'paidAt','当前状态':'status','商品':'product','商品说明':'product','商户全称':'merchantFullName','收款方全称':'merchantFullName','支付方式':'paymentMethod','付款方式':'paymentMethod','交易单号':'transactionId','支付宝交易号':'transactionId','商户单号':'merchantId','商家订单号':'merchantId','收单机构':'acquirer','清算机构':'clearingHouse' }[label];
             ctx.font = dl.valueFont; ctx.fillStyle = dl.valueColor;
             if (label === '收款方全称') { 
-                drawWrappedText(ctx, value, dl.rightX, currentY, config.canvasWidth - dl.rightX - dl.leftX, dl.multiLineHeight); 
+                drawWrappedText(ctx, value, dl.rightX, currentY, config.canvasWidth - dl.rightX - dl.leftX, dl.multiLineHeight, field);
             } else if (hasArrow) {
                 const textWidth = ctx.measureText(value).width;
-                ctx.fillText(value, dl.rightX, currentY);
+                ctx.fillText(value, dl.rightX, currentY, config.canvasWidth - dl.rightX - dl.leftX, field);
                 ctx.fillStyle = dl.arrowColor;
                 ctx.fillText(' >', dl.rightX + textWidth, currentY);
             } else { 
-                ctx.fillText(value, dl.rightX, currentY); 
+                ctx.fillText(value, dl.rightX, currentY, config.canvasWidth - dl.rightX - dl.leftX, field);
             }
             // 动态计算行高
             if (label === '收款方全称') {
@@ -337,6 +338,6 @@ export const template = {
         ctx.font = bm.categoryFont;
         ctx.fillStyle = bm.categoryValueColor;
         ctx.textAlign = 'right';
-        ctx.fillText(controls.billCategoryName, bm.categoryRightX, bm.categoryY);
+        ctx.fillText(controls.billCategoryName, bm.categoryRightX, bm.categoryY, undefined, 'category');
     }
 };

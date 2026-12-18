@@ -139,7 +139,7 @@ export const template = {
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             const amountValue = (parseFloat(controls.amount) || 0).toFixed(2);
-            ctx.fillText(`${amountValue}`, nf.amountX, nf.amountY);
+            ctx.fillText(`${amountValue}`, nf.amountX, nf.amountY, undefined, 'amountCents');
         }
 
         // --- 绘制核心支付信息 (商家与金额) ---
@@ -148,7 +148,7 @@ export const template = {
         ctx.font = mc.merchantFont;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(controls.merchantName, config.canvasWidth / 2, mc.merchantY);
+        ctx.fillText(controls.merchantName, config.canvasWidth / 2, mc.merchantY, undefined, 'merchant');
 
         // --- 绘制支付金额 (¥ 和数字)，并使其整体居中 ---
         ctx.fillStyle = config.colors.amountColor; 
@@ -168,7 +168,7 @@ export const template = {
         ctx.font = mc.currencyFont;
         ctx.fillText(currencySymbol, startX, mc.amountY);
         ctx.font = mc.amountFont;
-        ctx.fillText(amountText, startX + currencyWidth + mc.currencyGap, mc.amountY);
+        ctx.fillText(amountText, startX + currencyWidth + mc.currencyGap, mc.amountY, undefined, 'amountCents');
 
         // --- 绘制可选的优惠券 (根据用户的 radio 选择) ---
         const selectedBannerKey = controls.shakeBannerSelection;

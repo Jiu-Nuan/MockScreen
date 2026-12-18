@@ -177,10 +177,10 @@ export const template = {
             ctx.drawImage(assets.currency, IconX, IconY, pi.currencySize, pi.currencySize);
             ctx.textAlign = 'left';
             ctx.textBaseline = 'alphabetic';
-            ctx.fillText(amountText, IconX + pi.currencySize + pi.currencyGap, pi.amountY);
+            ctx.fillText(amountText, IconX + pi.currencySize + pi.currencyGap, pi.amountY, undefined, 'amountCents');
         } else {
             ctx.font = pi.amountFont; ctx.textAlign = 'center';
-            ctx.fillText(`¥${finalAmount.toFixed(2)}`, config.canvasWidth / 2, pi.amountY);
+            ctx.fillText(`¥${finalAmount.toFixed(2)}`, config.canvasWidth / 2, pi.amountY, undefined, 'amountCents');
         }
 
         const currentRowHeight = config.night ? 75 : controls.deductionToggle ? 65 : pi.detailsRowHeight;
@@ -189,23 +189,23 @@ export const template = {
             payeeY = pi.detailsAnchorY - currentRowHeight * 2;
             const deductionY = payeeY + currentRowHeight;
             ctx.font = pi.detailsFont; ctx.textAlign = 'left'; ctx.fillText(config.night ? '平台立减' : '支付宝随机立减', pi.detailsLeftX, deductionY);
-            ctx.fillStyle = config.colors.deduction; ctx.textAlign = 'right'; ctx.fillText(`- ¥ ${deduction.toFixed(2)}`, pi.detailsRightX, deductionY);
+            ctx.fillStyle = config.colors.deduction; ctx.textAlign = 'right'; ctx.fillText(`- ¥ ${deduction.toFixed(2)}`, pi.detailsRightX, deductionY, undefined, 'discountCents');
         } else {
             payeeY = pi.detailsAnchorY - currentRowHeight;
         }
         
-        ctx.font = pi.payeeFont; ctx.fillStyle = config.colors.mainText; ctx.textAlign = 'left'; ctx.fillText(controls.payee, pi.detailsLeftX, payeeY);
-        ctx.textAlign = 'right'; ctx.fillText(`¥ ${originalAmount.toFixed(2)}`, pi.detailsRightX, payeeY);
+        ctx.font = pi.payeeFont; ctx.fillStyle = config.colors.mainText; ctx.textAlign = 'left'; ctx.fillText(controls.payee, pi.detailsLeftX, payeeY, undefined, 'merchant');
+        ctx.textAlign = 'right'; ctx.fillText(`¥ ${originalAmount.toFixed(2)}`, pi.detailsRightX, payeeY, undefined, 'grossCents');
         ctx.font = pi.detailsFont; ctx.fillStyle = config.colors.mainText; ctx.textAlign = 'left';
         ctx.fillText('交易方式', pi.detailsLeftX, pi.detailsAnchorY);
-        ctx.textAlign = 'right'; ctx.fillText(controls.methodInput, pi.detailsRightX, pi.detailsAnchorY);
+        ctx.textAlign = 'right'; ctx.fillText(controls.methodInput, pi.detailsRightX, pi.detailsAnchorY, undefined, 'paymentMethod');
         
         // --- 3. [保留] 绘制底部奖励模块 (数据源: rewardSelectionOrder 数组) ---
         if(config.night)return;
         const rw = config.rewards;
         let currentRewardY = rw.startY;
         let currentRewardX = rw.startX;
-        rewardSelectionOrder.forEach(rewardId => {
+        (controls.rewards || rewardSelectionOrder).forEach(rewardId => {
             const asset = assets[rewardId];
             if (asset) {
                 ctx.drawImage(asset, currentRewardX, currentRewardY);

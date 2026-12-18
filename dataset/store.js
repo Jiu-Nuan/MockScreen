@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { random } from '../js/core/generator.js';
 import { variants, dhash } from './augment.js';
-import YAML from 'yaml';
+
 import sharp from 'sharp';
 export const hash = (v) => createHash('sha256').update(v).digest('hex');
 export const json = (v) => JSON.stringify(v) + '\n';
@@ -25,7 +25,12 @@ export function check(a) {
         box: [x, y, r, d],
     } of [...n.lines, ...n.ignoredRegions])
         if (!(x >= 0 && y >= 0 && r <= p.width && d <= p.height && r > x && d > y)) throw Error('坐标越界');
+    if (!n.fieldLinks.amountCents?.length) throw Error('缺少主金额关联');
+    for (const ids of Object.values(n.fieldLinks))
+        for (const id of ids) if (!n.lines.some((l) => l.id === id)) throw Error('字段关联缺失');
     for (const e of n.entities) {
+        if (e.type === 'AMOUNT' && Math.round(Number(e.text.replace(/,/g, '')) * 100) !== e.valueCents)
+            throw Error('金额实体不匹配');
         const line = n.lines.find((l) => l.id === e.lineId);
         if (!line || [...line.text].slice(e.start, e.end).join('') !== e.text) throw Error('实体错位');
     }

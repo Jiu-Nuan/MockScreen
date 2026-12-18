@@ -112,12 +112,12 @@ export function initializeUnionPay(drawCanvas) {
     });
 }
 
-function text(ctx, value, x, y, { size = 21, color = '#17191d', weight = 400, align = 'center', maxWidth = 490 } = {}) {
+function text(ctx, value, x, y, { size = 21, color = '#17191d', weight = 400, align = 'center', field, maxWidth = 490 } = {}) {
     ctx.fillStyle = color;
     ctx.font = `${weight} ${size}px "PingFang", sans-serif`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(value ?? ''), x, y, maxWidth);
+    ctx.fillText(String(value ?? ''), x, y, maxWidth, field);
 }
 
 function box(ctx, x, y, w, h, radius, color) {
@@ -160,11 +160,11 @@ function drawSuccess(ctx, controls) {
     box(ctx, 211, 102, 33, 33, 16.5, teal);
     stroke(ctx, 'M220 118l5 5 10-10', '#ffffff', 3);
     text(ctx, txt.success, 261, 120, { size: 27, color: teal, weight: 700, align: 'left' });
-    text(ctx, controls.merchantName, centerX, 213);
-    text(ctx, money(cents(controls.amount) / 100), centerX, 278, { size: 60, weight: 700 });
+    text(ctx, controls.merchantName, centerX, 213, {field:'merchant'});
+    text(ctx, money(cents(controls.amount) / 100), centerX, 278, { field:"amountCents", size: 60, weight: 700 });
     divider(ctx, 47, 368, 479);
     text(ctx, txt.method, 47, 415, { size: 20, weight: 700, align: 'left' });
-    text(ctx, controls.paymentMethod, 526, 415, { size: 20, color: '#444444', align: 'right', maxWidth: 376 });
+    text(ctx, controls.paymentMethod, 526, 415, { size: 20, color: '#444444', align: 'right', field:'paymentMethod', maxWidth: 376 });
     box(ctx, 159, 1132, 255, 67, 33, null);
     ctx.strokeStyle = red;
     ctx.lineWidth = 1.5;
@@ -238,20 +238,22 @@ function drawDetails(ctx, controls, assets) {
     box(ctx, 24, 166, 525, endY - 166, 15, '#ffffff');
     merchantAvatar(ctx, controls, assets, scene);
     const name = isUtility(scene) ? controls.company || controls.merchantName : controls.merchantName;
-    text(ctx, name, centerX, 313, { size: 24, maxWidth: 459 });
-    text(ctx, `\u2212${money(net)}`, centerX, 369, { size: 38, weight: 700 });
+    text(ctx, name, centerX, 313, { field:"merchant", size: 24, maxWidth: 459 });
+    text(ctx, `\u2212${money(net)}`, centerX, 369, { field:"amountCents", size: 38, weight: 700 });
     divider(ctx, 53, 439, 467);
 
-    const cell = (value, x, y, color) => text(ctx, value, x, y, { align: 'left', color, maxWidth: 291 });
+    const cell = (value, x, y, color, field) => text(ctx, value, x, y, { field, align: 'left', color, maxWidth: 291 });
     if (offer.length) {
         cell(txt.offer, 53, 477, '#707070');
-        offer.forEach((line, index) => cell(line, 227, 477 + 31 * index, red));
+        offer.forEach((line, index) => cell(line, 227, 477 + 31 * index, red, 'discountCents'));
         divider(ctx, 53, startY - 55, 467);
     }
     let y = startY;
     for (const [label, lines] of values) {
         cell(label, 53, y, '#707070');
-        lines.forEach((line, index) => cell(line, 227, y + 25 * index));
+        const fields = { [txt.amount]:'grossCents', [txt.method]:'paymentMethod', [txt.paymentTime]:'paidAt',
+            [txt.order]:'transactionId', [txt.transaction]:'transactionId', [txt.merchantOrder]:'merchantId', [txt.status]:'status' };
+        lines.forEach((line, index) => cell(line, 227, y + 25 * index, undefined, fields[label]));
         y += 45 + (lines.length - 1) * 25;
     }
     if (!isUtility(scene)) {

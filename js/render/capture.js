@@ -5,7 +5,7 @@ import { templates } from '../core/registry.js';
 // 行框使用实际字形度量，先处理 maxWidth 压缩，再转换到物理像素。
 function record(ctx, job, assets, height, result) {
     const { width, height: H } = ctx.canvas;
-    const { business: b, controls: c } = job;
+    const { business: b } = job;
     const { lines, entities, fieldLinks, ignoredRegions } = result;
     if (height) ignoredRegions.push({ role: 'statusBar', box: [0, 0, width, height] });
     if (assets.bg)
@@ -48,22 +48,9 @@ function record(ctx, job, assets, height, result) {
             (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * scale,
             m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,
         );
-        if (box[0] >= box[2] || box[1] >= box[3]) return;
-        if (field === undefined) {
-            field = Object.keys(b).find((k) => typeof b[k] === 'string' && b[k] === text);
-            if (/^\d{4}[-年/]/.test(text)) field = 'paidAt';
-            const n = text.replace(/,/g, '').match(/\d+\.\d{2}/);
-            if (n && !field)
-                field =
-                    !fieldLinks.amountCents && Math.round(Number(n[0]) * 100) === b.amountCents
-                        ? 'amountCents'
-                        : text.includes('优惠') || text.includes('立减') || text.includes('-')
-                          ? 'discountCents'
-                          : 'grossCents';
-            if (!field && text.length > 1)
-                field = ['product', 'merchantFullName', 'transactionId', 'merchantId', 'paymentMethod'].find(
-                    (k) => b[k]?.includes(text),
-                );
+        if (box[0] >= box[2] || box[1] >= box[3]) {
+            if (field) throw Error('必填字段超出画布 ' + field);
+            return;
         }
         const id = 'line-' + (lines.length + 1);
         const role = field === 'amountCents' ? 'primary_amount' : field || 'text';
@@ -79,7 +66,7 @@ function record(ctx, job, assets, height, result) {
         };
         if (clipped) {
             ignoredRegions.push({ box, role: 'clipped' });
-            if (field === 'amountCents') throw Error('主金额裁剪');
+            if (field) throw Error('字段裁剪 ' + field);
             return;
         }
         lines.push(line);
@@ -136,6 +123,7 @@ export async function capture(job) {
         display[key === 'amountCents' ? 'amount' : key] = ids
             .map((id) => annotations.lines.find((l) => l.id === id).text)
             .join('\n');
+    if (template.bill) display.title = annotations.lines[0]?.text;
     if (!display.amount) throw Error('缺少主金额 ' + id);
     const { platform, themes } = templates[id];
     return {
@@ -150,7 +138,7 @@ export async function capture(job) {
             device,
             width: canvas.width,
             height: canvas.height,
-            status,
+            status: { ...status, time: controls.time, battery: controls.battery },
         },
     };
 }
