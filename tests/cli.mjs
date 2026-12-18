@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { readRows } from '../cli/run.js';
+
+fs.mkdirSync('.cache', { recursive: true });
+const root = fs.mkdtempSync('.cache/integration-');
+function cli(...args) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, ['bin/mockscreen.js', '--json', ...args], {
+        encoding: 'utf8',
+    });
+    assert.equal(status, 0, stdout + stderr);
+    return JSON.parse(stdout).result;
+}
+try {
+    const dry = cli('batch', '--input', 'examples/transfers.csv', '--dry-run', '--output', root + '/dry');
+    assert.equal(dry.baseImages, 3);
+    assert.ok(!fs.existsSync(root + '/dry'));
+    assert.equal(cli('list', 'templates').length, 12);
+    const base = ['batch', '--config', 'configs/dataset.yaml', '--count', '12', '--seed', '99'];
+    const dirs = [root + '/serial', root + '/parallel'];
+    for (const [i, dir] of dirs.entries()) {
+        const result = cli(...base, '--workers', i ? '4' : '1', '--output', dir);
+        assert.equal(result.completed, 12);
+    }
+    const rows = readRows(dirs[0]);
+    assert.deepEqual(readRows(dirs[1]), rows, '并发改变了输出');
+    // 修复一个损坏的文件并重放一个缺失的完成记录。
+    const log = dirs[0] + '/.state/completed.jsonl';
+    fs.writeFileSync(join(dirs[0], rows[0].image), 'broken');
+    fs.writeFileSync(log, fs.readFileSync(log, 'utf8').trim().split('\n').slice(0, -1).join('\n') + '\n');
+    const resumed = cli(...base, '--resume', '--workers', '2', '--output', dirs[0]);
+    assert.equal(resumed.resumed, 10);
+    assert.deepEqual(readRows(dirs[0]), rows);
+    assert.equal(cli('dataset', 'validate', dirs[0], '--strict').valid, rows.length);
+    console.log('并发、恢复及校验通过');
+    const dir = root + '/refund';
+    cli('batch', '--input', 'examples/refund.jsonl', '--output', dir);
+    const linked = readRows(dir);
+    assert.equal(linked.length, 4);
+    assert.equal(new Set(linked.map((r) => r.groupId)).size, 1);
+    assert.equal(new Set(linked.map((r) => r.split)).size, 1);
+    const example = cli(
+        'generate',
+        '--input',
+        'examples/transaction.json',
+        '--mode',
+        'manual',
+        '--output',
+        root + '/manual',
+    );
+    assert.equal(example.images[0].amountCents, 1690);
+    console.log('CSV、JSONL、手动 JSON 和退款配对通过');
+} finally {
+    fs.rmSync(root, { recursive: true, force: true });
+}

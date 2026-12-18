@@ -10,10 +10,10 @@
         "mockscreen": "bin/mockscreen.js"
     },
     "scripts": {
-        "test": "node --test"
+        "test": "node --test",
+        "test:browser": "node tests/browser.mjs"
     },
     "devDependencies": {
-        "node": "^22.24.0",
         "prettier": "^3.10.3"
     },
     "dependencies": {
