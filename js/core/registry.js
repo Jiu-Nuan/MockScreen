@@ -101,3 +101,15 @@ for (const [kind, name] of Object.entries({
         themes: { light: 'reference', dark: 'derived' },
     };
 }
+
+for (const kind of ['details', 'list']) {
+    const id = 'icbc-' + kind;
+    templates[id] = {
+        id,
+        platform: 'icbc',
+        name: kind === 'list' ? '收支列表' : '收支详情',
+        eventKind: kind,
+        fields: kind === 'list' ? ['transactions'] : ['amount', 'summary', 'balanceCents', 'createdAt'],
+        themes: { light: 'reference', dark: 'derived' },
+    };
+}

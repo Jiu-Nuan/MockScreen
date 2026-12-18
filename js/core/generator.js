@@ -1,3 +1,4 @@
+import { icbcJob } from './icbc.js';
 import { jdJob } from './jd.js';
 import { templates } from './registry.js';
 import { DEVICES, getDevicePreset } from '../devices.js';
@@ -72,8 +73,8 @@ export function generate(input = {}, cfg = {}, index = 0) {
         status.randomize === false
             ? getDevicePreset(model, styleId)
             : getRandomStatusPreset(model, styleId, bar);
-    if (s.platform === 'jd-baitiao')
-        return jdJob(input, cfg, {
+    if (s.platform === 'jd-baitiao' || s.platform === 'icbc')
+        return (s.platform === 'icbc' ? icbcJob : jdJob)(input, cfg, {
             seed,
             device,
             theme,

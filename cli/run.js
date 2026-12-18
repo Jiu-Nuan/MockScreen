@@ -181,6 +181,10 @@ export async function run(o, single) {
             'ordersExpanded',
             'eventKind',
             'referenceDate',
+            'headerStyle',
+            'balanceCents',
+            'openingBalanceCents',
+            'excluded',
             'survey',
         ]
             .filter((k) => o[k] !== undefined)
@@ -192,7 +196,10 @@ export async function run(o, single) {
     async function* source() {
         const grouped = new Map();
         for await (const row of inputs(o.input, cfg.dataset.count)) {
-            if (o.input?.endsWith('.csv') && (o.template || row.template) === 'jd-baitiao-list') {
+            if (
+                o.input?.endsWith('.csv') &&
+                ['icbc-list', 'jd-baitiao-list'].includes(o.template || row.template)
+            ) {
                 const { groupId, template, device, theme, listType, pagination, ...transaction } = row;
                 if (!groupId) usage('列表 CSV 必须有 groupId');
                 if (!grouped.has(groupId))

@@ -83,6 +83,9 @@ for (const name of ['generate', 'batch']) {
         'installments',
         'event-kind',
         'reference-date',
+        'header-style',
+        'balance-cents',
+        'opening-balance-cents',
         'input',
         'mode',
         'output',
@@ -90,7 +93,7 @@ for (const name of ['generate', 'batch']) {
         'workers',
     ])
         cmd.option('--' + key + ' <value>');
-    cmd.option('--expanded').option('--orders-expanded').option('--survey');
+    cmd.option('--excluded').option('--expanded').option('--orders-expanded').option('--survey');
     if (name === 'batch') cmd.option('--count <number>').option('--resume');
     cmd.action(async (o) => print(await run({ ...o, ...program.opts() }, name === 'generate')));
 }

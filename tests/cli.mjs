@@ -17,7 +17,7 @@ try {
     const dry = cli('batch', '--input', 'examples/transfers.csv', '--dry-run', '--output', root + '/dry');
     assert.equal(dry.baseImages, 3);
     assert.ok(!fs.existsSync(root + '/dry'));
-    assert.equal(cli('list', 'templates').length, 17);
+    assert.equal(cli('list', 'templates').length, 19);
     const base = process.argv.includes('--legacy')
         ? ['batch', '--config', 'configs/dataset.yaml', '--count', '12', '--seed', '99']
         : [

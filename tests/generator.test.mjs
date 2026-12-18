@@ -4,7 +4,7 @@ import { generate, cents } from '../js/core/generator.js';
 import { templates } from '../js/core/registry.js';
 import { themed } from '../js/themes/index.js';
 test('所有业务模板都有两种主题，并保留旧版别名', async () => {
-    assert.equal(Object.keys(templates).length, 17);
+    assert.equal(Object.keys(templates).length, 19);
     for (const id of Object.keys(templates)) {
         const { template } = await import('../templates/' + id + '/main.js');
         for (const theme of ['light', 'dark']) {
