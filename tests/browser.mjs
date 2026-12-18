@@ -31,6 +31,35 @@ try {
     }
     assert.deepEqual(errors, []);
     const q = await openPage(b);
+    // 同一组表单值分别从 Web 和无界面入口绘制，逐字节比较实际导出。
+    await p.selectOption('#template-select', 'wechat-transfer-in');
+    await p.waitForFunction(
+        () => document.querySelector('#template-controls-container').getAttribute('aria-busy') === 'false',
+    );
+    const paired = generate(
+        { template: 'wechat-transfer-in', theme: 'dark' },
+        { appearance: { statusBar: { style: 'none' } } },
+    );
+    await p.selectOption('#statusbar-style-select', 'none');
+    const web = await p.evaluate(({ controls }) => {
+        for (const el of document.querySelectorAll('.control[data-id]')) {
+            const k = el.dataset.id;
+            if (controls[k] !== undefined && el.type !== 'file') el.value = controls[k];
+        }
+        document.querySelector('.control[data-id="amount"]').dispatchEvent(new Event('input'));
+        return document.querySelector('canvas').toDataURL().split(',')[1];
+    }, paired);
+    const cli = await q.evaluate(async (j) => (await import('/js/render/capture.js')).capture(j), paired);
+    assert.ok(web === cli.png, '相同输入下 Web 与 CLI 不一致');
+    for (const id of ['wechat-transfer-in', 'wechat-payment-refunded', 'alipay-success']) {
+        await p.selectOption('#template-select', id);
+        await p.waitForFunction(
+            () =>
+                document.querySelector('#template-controls-container').getAttribute('aria-busy') === 'false',
+        );
+        await p.click('#random-payment-btn');
+    }
+    assert.deepEqual(errors, []);
     for (const template of Object.keys(templates)) {
         for (const theme of ['light', 'dark']) {
             const j = generate({

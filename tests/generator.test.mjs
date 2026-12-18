@@ -53,3 +53,19 @@ test('退款详情与原支付共享交易分组，分别保留金额方向', ()
     assert.equal(b.business.direction, 'expense');
     assert.equal(b.business.netCents, 0);
 });
+
+test('手动输入不静默接受无效日期、冲突金额和缺失标识', () => {
+    const input = { template: 'wechat-redpacket-in', amount: '0.01' };
+    assert.throws(() => generate({ ...input, receivedAt: '2026-02-30 14:00:00' }));
+    assert.throws(() => generate({ ...input, amountCents: 100 }));
+    assert.throws(() => generate({ ...input, groupId: ' ' }));
+});
+
+test('全额退还不会将历史负向支出改成正向收款', () => {
+    const input = { template: 'wechat-transfer-returned', paidAt: '2026-12-01 08:00:00' };
+    const { business } = generate(input);
+    assert.equal(business.refundedAt, '2026-12-02 08:00:00');
+    assert.equal(business.refundCents, business.amountCents);
+    assert.equal(business.netCents, 0);
+    assert.throws(() => generate({ ...input, refundedAt: '2026-12-01 08:00:01' }));
+});
