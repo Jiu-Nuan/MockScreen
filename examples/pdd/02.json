@@ -1,0 +1,13 @@
+{
+  "template": "pdd-details",
+  "id": "sample-dryer",
+  "asset": "dryer",
+  "unitCents": 8290,
+  "discountCents": 0,
+  "createdAt": "2025-04-12 12:20:30",
+  "paymentMethod": "先用后付",
+  "fundingMethod": "微信支付",
+  "expanded": true,
+  "theme": "both",
+  "device": "xiaomi-15"
+}

@@ -23,6 +23,29 @@ try {
         });
         assert.equal(await method.inputValue(), '模拟储蓄卡');
         const amount = p.locator('.control[data-id="amount"]').first();
+        if (template.startsWith('pdd-')) {
+            const panel = p.locator('.dy-editor');
+            const list = template === 'pdd-list';
+            await panel
+                .locator('input[type=file]')
+                .setInputFiles('examples/pdd/' + (list ? '04' : '02') + '.json');
+            await p.waitForFunction(() =>
+                document.querySelector('.dy-editor input[data-id=createdAt]')?.value.endsWith('12:20:30'),
+            );
+            if (list) {
+                await panel.getByText('下一页', { exact: true }).click();
+                assert.match(await panel.innerText(), /本页 1 笔/);
+                await panel.getByText('上一页', { exact: true }).click();
+                await panel.locator('summary').first().click();
+            } else {
+                await panel.locator('[data-id=expanded]').uncheck();
+                await panel.locator('[data-id=expanded]').check();
+            }
+            await panel.locator('[data-id=fundingMethod]').first().fill('模拟渠道');
+            await p.selectOption('#theme-select', 'dark');
+            assert.equal(await panel.locator('output').innerText(), '');
+            continue;
+        }
         if (template.startsWith('douyin-')) {
             const panel = p.locator('.dy-editor');
             const sample = { 'douyin-list': '08', 'douyin-group': '05', 'douyin-mall': '02' }[template];
