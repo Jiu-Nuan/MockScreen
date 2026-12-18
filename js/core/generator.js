@@ -137,7 +137,10 @@ export function generate(input = {}, cfg = {}, index = 0) {
           ? timestamp(input.refundedAt) - delay * 1000
           : input.receivedAt
             ? timestamp(input.receivedAt) - 60000
-            : int(timestamp(b.time?.start || '2025-01-01T00:00:00'), timestamp(b.time?.end || '2026-12-01T00:00:00'));
+            : int(
+                  timestamp(b.time?.start || '2025-01-01T00:00:00'),
+                  timestamp(b.time?.end || '2026-12-01T00:00:00'),
+              );
     const values = {
         paidAt: date(base),
         receivedAt: date(base + int(1, 3600) * 1000),
@@ -210,6 +213,8 @@ export function generate(input = {}, cfg = {}, index = 0) {
         time: date(base).slice(11, 16),
         battery: int(...(status.batteryRange || [5, 100]), bar),
         billCategoryName: '其他',
+        clearingHouse: '网联清算有限公司',
+        billManagementChoice: 'style1',
         billServiceSelection: 'billService1',
     };
     return {
