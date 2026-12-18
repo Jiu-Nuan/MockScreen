@@ -1,0 +1,74 @@
+{
+  "template": "jd-baitiao-list",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "listType": "purchase",
+  "transactions": [
+    {
+      "eventKind": "purchase",
+      "amount": "18.00",
+      "createdAt": "2026-12-17 18:45",
+      "product": "烧饼夹牛肉+羊杂汤 单人套餐",
+      "category": "食品酒饮",
+      "channel": "delivery"
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "18.88",
+      "createdAt": "2026-12-11 12:48",
+      "product": "招牌螺蛳粉+炸蛋+两种随机小吃套餐",
+      "category": "食品酒饮",
+      "channel": "delivery"
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "10.62",
+      "createdAt": "2026-12-08 21:12",
+      "product": "一次性医用口罩独立包装成人款",
+      "category": "医疗保健",
+      "channel": "mall"
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "30.80",
+      "createdAt": "2026-12-08 17:32",
+      "product": "家庭日常护理用品 补充装组合套装",
+      "category": "医疗保健等",
+      "channel": "mall",
+      "quantity": 2
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "15.80",
+      "createdAt": "2026-12-06 18:21",
+      "product": "铁板烤鸭半只（微辣）",
+      "category": "食品酒饮",
+      "channel": "delivery"
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "25.30",
+      "createdAt": "2026-12-05 19:33",
+      "product": "北海道全麦吐司整条早餐面包",
+      "category": "食品酒饮等",
+      "quantity": 3,
+      "channel": "mall"
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "18.32",
+      "createdAt": "2026-12-04 10:22",
+      "product": "随心选套餐",
+      "category": "食品酒饮",
+      "channel": "delivery"
+    }
+  ],
+  "summaries": {
+    "2026-12": {
+      "expenseCents": 17882,
+      "incomeCents": 0
+    }
+  },
+  "groupId": "dec"
+}

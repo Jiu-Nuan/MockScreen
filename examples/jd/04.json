@@ -1,0 +1,12 @@
+{
+  "template": "jd-baitiao-repayment",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "amount": "1411.58",
+  "discountCents": 0,
+  "billMonth": "2026-11",
+  "expanded": true,
+  "createdAt": "2026-12-03 08:30",
+  "groupId": "repay"
+}

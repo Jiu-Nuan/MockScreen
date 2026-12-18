@@ -1,0 +1,22 @@
+{
+  "template": "jd-baitiao-purchase",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "amount": "18.00",
+  "channel": "delivery",
+  "product": "烧饼夹牛肉+羊杂汤 单人套餐",
+  "discountCents": 0,
+  "installments": 1,
+  "expanded": false,
+  "createdAt": "2026-12-17 18:45",
+  "passwordless": true,
+  "orders": [
+    {
+      "product": "烧饼夹牛肉+羊杂汤 单人套餐",
+      "quantity": 1,
+      "orderId": "000000000000104"
+    }
+  ],
+  "groupId": "dec"
+}

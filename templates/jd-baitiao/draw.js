@@ -1,6 +1,6 @@
 import { amountText, amountRole, money } from '../../js/core/jd.js';
 export const assets = { jd: 'icons/domestic/jd.jpg' };
-for (const key of ['plus', 'delivery', 'repay', 'meal', 'headphones', 'mask'])
+for (const key of ['plus', 'delivery', 'repay', 'dog', 'member', 'meal', 'headphones', 'mask'])
     assets[key] = 'templates/jd-baitiao/' + key + '.png';
 const colors = {
     light: ['#f4f3f8', '#fff', '#000', '#999', '#bdbdbd', '#eee', '#df575a', '#5d9989', '#000'],
@@ -77,7 +77,7 @@ export function draw(ctx, config, c, a) {
                   ? a.repay
                   : t.channel === 'delivery'
                     ? a.delivery
-                    : a.jd,
+                    : a.dog,
             x,
             y,
             w,
@@ -301,7 +301,8 @@ export function draw(ctx, config, c, a) {
             });
             y += 100;
         }
-        const end = y - 24;
+        const end =
+            y - 24 + (!hold && !b.expanded ? 26 : 0) + (purchase && b.expanded && b.cashbackCents ? 18 : 0);
         box(38, 340, 1124, end - 340, 26, card);
         ctx.fillStyle = card;
         ctx.fill(new Path2D('M455 342C520 342 509 273 600 273C691 273 680 342 745 342Z'));
@@ -326,7 +327,9 @@ export function draw(ctx, config, c, a) {
         ops.forEach((fn) => fn());
         y = end + 32;
         if (purchase || hold) {
-            const orders = hold ? [{ product: '冻结-' + b.product }] : b.orders;
+            const orders = hold
+                ? [{ product: (k === 'preauth_release' ? '解冻-' : '冻结-') + b.product }]
+                : b.orders;
             const shown = b.ordersExpanded ? orders : orders.slice(0, 1);
             const h =
                 (hold ? 352 : 358) + (shown.length - 1) * 184 + (shown.length < orders.length ? 148 : 0);
@@ -344,15 +347,15 @@ export function draw(ctx, config, c, a) {
             if (hold) arrow(1094, y + 76);
             for (const [i, o] of shown.entries()) {
                 const top = y + 154 + 184 * i;
-                if (top + 140 > 2608) break;
+                if (top + 141 > 2608) break;
                 const pic = hold
-                    ? a.plus
+                    ? a.member
                     : c.thumbnail ||
                       (/口罩/.test(o.product)
                           ? a.mask
                           : /耳机/.test(o.product)
                             ? a.headphones
-                            : b.channel === 'delivery'
+                            : /套餐|牛肉|面条|炒饭/.test(o.product)
                               ? a.meal
                               : a.jd);
                 image(pic, 89, top, hold ? 160 : 141, 14);

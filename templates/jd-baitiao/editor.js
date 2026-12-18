@@ -66,7 +66,7 @@ export function editor(root, template, draw) {
     }
     function update(rebuild = false) {
         try {
-            if(input.orders?.length)input.product=input.orders[0].product;
+            if (input.orders?.length) input.product = input.orders[0].product;
             job = make(input);
             error.textContent = '';
             index = Math.min(index, job.pages.length - 1);
@@ -153,7 +153,7 @@ export function editor(root, template, draw) {
                   referenceDate: input?.referenceDate || '2026-12-19',
               }
             : {};
-        const result = make(list?{...opts,pagination:'paginate'}:opts, first ? 42 : seed());
+        const result = make(list ? { ...opts, pagination: 'paginate' } : opts, first ? 42 : seed());
         input = list
             ? {
                   ...opts,
@@ -202,8 +202,8 @@ export function editor(root, template, draw) {
             'originalTransactionId',
             'authorizationId',
         ]) {
-            if(k==='product'&&input.orders)continue;
-            if(k in input)field(fields,input,k);
+            if (k === 'product' && input.orders) continue;
+            if (k in input) field(fields, input, k);
         }
         if (input.orders) {
             field(fields, input, 'channel', { mall: '京东商城', delivery: '京东外卖' });

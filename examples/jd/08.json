@@ -1,0 +1,30 @@
+{
+  "template": "jd-baitiao-purchase",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "merchant": "京东平台商户",
+  "channel": "mall",
+  "amount": "861.81",
+  "discountCents": 15208,
+  "installments": 3,
+  "createdAt": "2026-11-11 16:32:10",
+  "cashbackCents": 10,
+  "passwordless": false,
+  "orders": [
+    {
+      "product": "无线蓝牙耳机（支持主动降噪）白色标准版",
+      "quantity": 1,
+      "orderId": "000000000000101"
+    },
+    {
+      "product": "充电盒保护套",
+      "quantity": 1,
+      "orderId": "000000000000102"
+    }
+  ],
+  "groupId": "demo-mall",
+  "transactionId": "000000000000100",
+  "merchantId": "0000000000000000000000001101",
+  "expanded": true
+}

@@ -1,0 +1,40 @@
+{
+  "template": "jd-baitiao-list",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "listType": "repayment",
+  "transactions": [
+    {
+      "eventKind": "repayment",
+      "amount": "1411.58",
+      "createdAt": "2026-12-03 08:30",
+      "billMonth": "2026-11"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "1228.56",
+      "createdAt": "2026-10-29 12:06",
+      "billMonth": "2026-10"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "1250.01",
+      "createdAt": "2026-10-04 10:31",
+      "billMonth": "2026-09"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "1364.87",
+      "createdAt": "2026-09-06 15:25",
+      "billMonth": "2026-08"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "1301.60",
+      "createdAt": "2026-08-04 17:30",
+      "billMonth": "2026-07"
+    }
+  ],
+  "groupId": "repay"
+}

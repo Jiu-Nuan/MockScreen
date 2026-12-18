@@ -1,0 +1,11 @@
+{
+  "template": "jd-baitiao-preauth",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "amount": "99.00",
+  "createdAt": "2026-11-12 13:15:01",
+  "expectedDate": "2027-11-16",
+  "authorizationId": "plus-new",
+  "groupId": "plus"
+}

@@ -1,0 +1,23 @@
+{
+  "template": "jd-baitiao-purchase",
+  "device": "xiaomi-15",
+  "survey": true,
+  "theme": "both",
+  "amount": "10.62",
+  "channel": "mall",
+  "installments": 1,
+  "product": "一次性医用口罩独立包装成人款",
+  "discountCents": 118,
+  "expanded": false,
+  "createdAt": "2026-12-08 21:12",
+  "passwordless": true,
+  "showInvoice": true,
+  "orders": [
+    {
+      "product": "一次性医用口罩独立包装成人款",
+      "quantity": 1,
+      "orderId": "000000000000103"
+    }
+  ],
+  "groupId": "dec"
+}
