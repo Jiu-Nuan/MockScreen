@@ -23,6 +23,24 @@ try {
         });
         assert.equal(await method.inputValue(), '模拟储蓄卡');
         const amount = p.locator('.control[data-id="amount"]').first();
+        if (template.startsWith('taobao-')) {
+            const panel = p.locator('.dy-editor');
+            const example = { 'taobao-list': '02', 'taobao-shopping': '08', 'taobao-flash': '04' }[template];
+            await panel.locator('input[type=file]').setInputFiles('examples/taobao/' + example + '.json');
+            await p.waitForFunction(() =>
+                document.querySelector('.dy-editor input[data-id=createdAt]')?.value.includes('12:15:00'),
+            );
+            if (template === 'taobao-list') {
+                await panel.getByText('下一页', { exact: true }).click();
+                assert.match(await panel.innerText(), /本页 1 笔/);
+                await panel.getByText('上一页', { exact: true }).click();
+                await panel.locator('summary').first().click();
+            }
+            await panel.locator('[data-id=paymentMethod]').first().fill('模拟钱包');
+            await p.selectOption('#theme-select', 'dark');
+            assert.equal(await panel.locator('output').innerText(), '');
+            continue;
+        }
         if (template.startsWith('pdd-')) {
             const panel = p.locator('.dy-editor');
             const list = template === 'pdd-list';

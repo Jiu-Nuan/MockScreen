@@ -1,0 +1,47 @@
+{
+  "template": "taobao-list",
+  "transactions": [
+    {
+      "id": "sample-17",
+      "asset": "noodles",
+      "kind": "flash",
+      "amount": "18.40",
+      "discountCents": 1650,
+      "state": "completed",
+      "createdAt": "2025-04-17 12:15:00",
+      "paymentMethod": "支付宝",
+      "shippingCents": 280,
+      "branch": "示例店"
+    },
+    {
+      "id": "sample-15",
+      "asset": "pot",
+      "kind": "flash",
+      "amount": "23.60",
+      "discountCents": 1200,
+      "state": "completed",
+      "createdAt": "2025-04-15 12:15:00",
+      "paymentMethod": "支付宝",
+      "shippingCents": 180,
+      "invoice": true,
+      "proof": true,
+      "storeState": "接受预订"
+    },
+    {
+      "id": "sample-14",
+      "asset": "pot",
+      "kind": "flash",
+      "amount": "28.60",
+      "discountCents": 700,
+      "state": "closed",
+      "createdAt": "2025-04-14 12:15:00",
+      "paymentMethod": "在线支付",
+      "shippingCents": 180,
+      "storeState": "接受预订"
+    }
+  ],
+  "banner": true,
+  "device": "xiaomi-15",
+  "theme": "dark",
+  "pagination": "paginate"
+}

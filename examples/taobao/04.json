@@ -1,0 +1,17 @@
+{
+  "id": "sample-15",
+  "asset": "pot",
+  "kind": "flash",
+  "amount": "23.60",
+  "discountCents": 1200,
+  "state": "completed",
+  "createdAt": "2025-04-15 12:15:00",
+  "paymentMethod": "支付宝",
+  "shippingCents": 180,
+  "invoice": true,
+  "proof": true,
+  "storeState": "接受预订",
+  "template": "taobao-flash",
+  "device": "xiaomi-15",
+  "theme": "light"
+}

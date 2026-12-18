@@ -1,0 +1,14 @@
+{
+  "id": "sample-8",
+  "asset": "laptop",
+  "kind": "shopping",
+  "amount": "6890",
+  "discountCents": 110000,
+  "state": "closed",
+  "createdAt": "2025-04-08 12:15:00",
+  "paymentMethod": "花呗分期",
+  "installments": 12,
+  "template": "taobao-shopping",
+  "device": "xiaomi-15",
+  "theme": "light"
+}

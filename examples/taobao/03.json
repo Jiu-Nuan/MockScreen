@@ -1,0 +1,15 @@
+{
+  "id": "sample-17",
+  "asset": "noodles",
+  "kind": "flash",
+  "amount": "18.40",
+  "discountCents": 1650,
+  "state": "completed",
+  "createdAt": "2025-04-17 12:15:00",
+  "paymentMethod": "支付宝",
+  "shippingCents": 280,
+  "branch": "示例店",
+  "template": "taobao-flash",
+  "device": "xiaomi-15",
+  "theme": "light"
+}

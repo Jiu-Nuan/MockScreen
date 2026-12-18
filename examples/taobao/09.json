@@ -1,0 +1,13 @@
+{
+  "id": "sample-11",
+  "asset": "soil",
+  "kind": "shopping",
+  "amount": "12.90",
+  "discountCents": 210,
+  "state": "completed",
+  "createdAt": "2025-04-11 12:15:00",
+  "paymentMethod": "先用后付支付",
+  "template": "taobao-shopping",
+  "device": "xiaomi-15",
+  "theme": "dark"
+}
