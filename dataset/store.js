@@ -1,3 +1,4 @@
+import { taobaoPrice } from '../js/core/taobao.js';
 import { pddPrice } from '../js/core/pdd.js';
 import { orderTotals, price } from '../js/core/douyin.js';
 import { unionAmount } from '../js/core/unionpay.js';
@@ -19,11 +20,12 @@ export function atomic(file, data) {
 }
 export function check(a) {
     const { page: p, annotations: n, business: b } = a;
-    if (['douyin', 'pdd'].includes(p.platform)) {
+    if (['douyin', 'pdd', 'taobao'].includes(p.platform)) {
         for (const t of b.transactions || [b]) {
             if (
                 t.unitCents * t.quantity + t.shippingCents - t.discountCents !== t.amountCents ||
-                t.paidCents !== (t.state === 'closed' ? 0 : t.amountCents) ||
+                t.paidCents !==
+                    (t.eventKind === 'cancelled' ? null : t.state === 'closed' ? 0 : t.amountCents) ||
                 t.refundCents > t.paidCents
             )
                 throw Error('订单金额不一致');
@@ -40,7 +42,7 @@ export function check(a) {
         for (const [i, t] of b.transactions.entries()) {
             const row = n.rows[i],
                 v = a.display.transactions[i],
-                totals = ['douyin', 'pdd'].includes(p.platform)
+                totals = ['douyin', 'pdd', 'taobao'].includes(p.platform)
                     ? orderTotals(t)
                     : ['icbc', 'unionpay'].includes(p.platform)
                       ? bankContribution(t)
@@ -50,10 +52,12 @@ export function check(a) {
                 t.id !== row.transactionId ||
                 v.id !== t.id ||
                 v.amount !==
-                    (['douyin', 'pdd'].includes(p.platform)
-                        ? p.platform === 'pdd'
-                            ? pddPrice(t.amountCents)
-                            : price(t.amountCents)
+                    (['douyin', 'pdd', 'taobao'].includes(p.platform)
+                        ? p.platform === 'taobao'
+                            ? taobaoPrice(t.amountCents)
+                            : p.platform === 'pdd'
+                              ? pddPrice(t.amountCents)
+                              : price(t.amountCents)
                         : p.platform === 'unionpay'
                           ? unionAmount(t, b.messages)
                           : amountText(t)) ||

@@ -203,6 +203,7 @@ export async function run(o, single) {
                 [
                     'douyin-list',
                     'pdd-list',
+                    'taobao-list',
                     'icbc-list',
                     'jd-baitiao-list',
                     'unionpay-list',

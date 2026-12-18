@@ -1,3 +1,4 @@
+import { taobaoJob } from './taobao.js';
 import { pddJob } from './pdd.js';
 import { douyinJob } from './douyin.js';
 import { unionJob } from './unionpay.js';
@@ -87,6 +88,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
             : getRandomStatusPreset(model, styleId, bar);
     const feed = id === 'unionpay-list' || id === 'unionpay-messages';
     if (
+        s.platform === 'taobao' ||
         s.platform === 'pdd' ||
         s.platform === 'douyin' ||
         feed ||
@@ -94,15 +96,17 @@ export function generate(input = {}, cfg = {}, index = 0) {
         s.platform === 'icbc'
     )
         return (
-            s.platform === 'pdd'
-                ? pddJob
-                : s.platform === 'douyin'
-                  ? douyinJob
-                  : feed
-                    ? unionJob
-                    : s.platform === 'icbc'
-                      ? icbcJob
-                      : jdJob
+            s.platform === 'taobao'
+                ? taobaoJob
+                : s.platform === 'pdd'
+                  ? pddJob
+                  : s.platform === 'douyin'
+                    ? douyinJob
+                    : feed
+                      ? unionJob
+                      : s.platform === 'icbc'
+                        ? icbcJob
+                        : jdJob
         )(input, cfg, {
             seed,
             device,

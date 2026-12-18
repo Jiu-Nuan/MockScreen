@@ -155,3 +155,15 @@ for (const kind of ['list', 'details']) {
         themes: { light: 'reference', dark: 'derived' },
     };
 }
+for (const [kind, name] of Object.entries({ shopping: '购物详情', flash: '闪购详情', list: '订单列表' })) {
+    const id = 'taobao-' + kind;
+    templates[id] = {
+        id,
+        name,
+        platform: 'taobao',
+        eventKind: kind,
+        fields: kind === 'list' ? ['transactions'] : ['amount', 'merchant', 'status', 'paymentMethod'],
+        supportsPaymentMethod: true,
+        themes: { light: 'reference', dark: kind === 'flash' ? 'derived' : 'reference' },
+    };
+}
