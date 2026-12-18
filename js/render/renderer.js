@@ -41,11 +41,11 @@ export function render(canvas, template, device, controls, assets, status, recor
     canvas.width = device.width;
     canvas.height = device.height;
     const ctx = canvas.getContext('2d');
-    const dark = template.theme === 'dark' && !template.bill && template.id !== 'wechat-success';
+    const dark = template.theme === 'dark' && !template.jd && !template.bill && template.id !== 'wechat-success';
     const paint = dark && template.id !== 'alipay-success' ? darkContext(ctx) : ctx;
     if (assets.bg) ctx.drawImage(assets.bg, 0, 0, canvas.width, canvas.height);
     else if (config.night) template.nightBackdrop(ctx, canvas.width, canvas.height);
-    else if (template.drawBackdrop && !dark) template.drawBackdrop(ctx, canvas.width, canvas.height);
+    else if (template.drawBackdrop && !dark) template.drawBackdrop(ctx, canvas.width, canvas.height, template.theme);
     else {
         ctx.fillStyle = config.palette.surface;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
