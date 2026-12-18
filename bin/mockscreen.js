@@ -82,6 +82,7 @@ for (const name of ['generate', 'batch']) {
         'bill-month',
         'installments',
         'event-kind',
+        'sheet',
         'reference-date',
         'header-style',
         'balance-cents',

@@ -1,3 +1,4 @@
+import { douyinJob } from './douyin.js';
 import { unionJob } from './unionpay.js';
 import { icbcJob } from './icbc.js';
 import { jdJob } from './jd.js';
@@ -75,8 +76,10 @@ export function generate(input = {}, cfg = {}, index = 0) {
             ? getDevicePreset(model, styleId)
             : getRandomStatusPreset(model, styleId, bar);
     const feed = id === 'unionpay-list' || id === 'unionpay-messages';
-    if (feed || s.platform === 'jd-baitiao' || s.platform === 'icbc')
-        return (feed ? unionJob : s.platform === 'icbc' ? icbcJob : jdJob)(input, cfg, {
+    if (s.platform === 'douyin' || feed || s.platform === 'jd-baitiao' || s.platform === 'icbc')
+        return (
+            s.platform === 'douyin' ? douyinJob : feed ? unionJob : s.platform === 'icbc' ? icbcJob : jdJob
+        )(input, cfg, {
             seed,
             device,
             theme,

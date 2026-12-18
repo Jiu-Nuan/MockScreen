@@ -124,3 +124,19 @@ for (const [id, name] of Object.entries({ 'unionpay-list': '交易记录', 'unio
         themes: { light: 'reference', dark: 'derived' },
     };
 }
+
+for (const [kind, name] of Object.entries({
+    mall: '商城订单详情',
+    group: '团购订单详情',
+    list: '全部订单',
+})) {
+    const id = 'douyin-' + kind;
+    templates[id] = {
+        id,
+        name,
+        platform: 'douyin',
+        eventKind: kind,
+        fields: kind === 'list' ? ['transactions'] : ['amount', 'product', 'status'],
+        themes: { light: 'reference', dark: 'derived' },
+    };
+}

@@ -180,6 +180,7 @@ export async function run(o, single) {
             'expanded',
             'ordersExpanded',
             'eventKind',
+            'sheet',
             'referenceDate',
             'headerStyle',
             'balanceCents',
@@ -198,9 +199,13 @@ export async function run(o, single) {
         for await (const row of inputs(o.input, cfg.dataset.count)) {
             if (
                 o.input?.endsWith('.csv') &&
-                ['icbc-list', 'jd-baitiao-list', 'unionpay-list', 'unionpay-messages'].includes(
-                    o.template || row.template,
-                )
+                [
+                    'douyin-list',
+                    'icbc-list',
+                    'jd-baitiao-list',
+                    'unionpay-list',
+                    'unionpay-messages',
+                ].includes(o.template || row.template)
             ) {
                 const {
                     groupId,
