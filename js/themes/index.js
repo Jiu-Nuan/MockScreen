@@ -26,6 +26,7 @@ export function themed(base, id, theme) {
     const config = structuredClone(base.config),
         assets = { ...base.assets };
     config.palette = palettes[theme];
+    config.theme=theme;
     if(base.jd) config.jdTheme=theme;
     config.colors = {
         ...config.colors,

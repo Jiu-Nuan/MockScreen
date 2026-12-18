@@ -200,7 +200,17 @@ export async function run(o, single) {
                 o.input?.endsWith('.csv') &&
                 ['icbc-list', 'jd-baitiao-list'].includes(o.template || row.template)
             ) {
-                const { groupId, template, device, theme, listType, pagination, ...transaction } = row;
+                const {
+                    groupId,
+                    template,
+                    device,
+                    theme,
+                    listType,
+                    pagination,
+                    headerStyle,
+                    openingBalanceCents,
+                    ...transaction
+                } = row;
                 if (!groupId) usage('列表 CSV 必须有 groupId');
                 if (!grouped.has(groupId))
                     grouped.set(groupId, {
@@ -209,6 +219,8 @@ export async function run(o, single) {
                         device,
                         theme,
                         listType,
+                        headerStyle,
+                        openingBalanceCents,
                         pagination,
                         transactions: [],
                     });

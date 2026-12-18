@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { random } from '../js/core/generator.js';
 import { variants, dhash } from './augment.js';
 
+import { contribution as bankContribution } from '../js/core/icbc.js';
 import { amountText, contribution, money } from '../js/core/jd.js';
 import sharp from 'sharp';
 export const hash = (v) => createHash('sha256').update(v).digest('hex');
@@ -26,7 +27,8 @@ export function check(a) {
         for (const [i, t] of b.transactions.entries()) {
             const row = n.rows[i],
                 v = a.display.transactions[i],
-                totals = contribution(t.eventKind, t.amountCents);
+                totals =
+                    p.platform === 'icbc' ? bankContribution(t) : contribution(t.eventKind, t.amountCents);
             if (
                 ids.has(t.id) ||
                 t.id !== row.transactionId ||
@@ -39,6 +41,28 @@ export function check(a) {
                 totals.incomeCents !== t.summaryContribution.incomeCents
             )
                 throw Error('交易行错误 ' + t.id);
+            if (p.platform === 'icbc') {
+                const day = n.lines.find((l) => l.id === row.dateLineIds?.[0]);
+                if (
+                    day?.role !== 'day' ||
+                    Number(day.text) !== Number(t.createdAt.slice(8, 10)) ||
+                    v.createdAt !== t.createdAt.slice(11) ||
+                    v.card !== t.cardType + t.card.slice(-4)
+                )
+                    throw Error('日期或卡号关联错误');
+                if (t.balanceCents < 0 || !Number.isSafeInteger(t.balanceCents))
+                    throw Error('交易后余额无效');
+                if (v.balance !== '余额: ' + money(t.balanceCents) || Boolean(v.excluded) !== t.excluded)
+                    throw Error('余额或排除标志错误');
+                if (
+                    i > 0 &&
+                    b.transactions[i - 1].balanceCents !==
+                        t.balanceCents +
+                            (b.transactions[i - 1].direction === 'income' ? 1 : -1) *
+                                b.transactions[i - 1].amountCents
+                )
+                    throw Error('流水余额不连续');
+            }
             ids.add(t.id);
             const amountIds = n.fieldLinks['transactions.' + t.id + '.amountCents'];
             if (amountIds?.length !== 1 || !row.lineIds.includes(amountIds[0])) throw Error('金额关联错误');
@@ -58,7 +82,8 @@ export function check(a) {
                 throw Error('月份分组错误');
             for (const key of ['expense', 'income']) {
                 const value = m[key + 'Cents'];
-                if (!a.display.months[i][key].endsWith('¥' + money(value))) throw Error('汇总显示错误');
+                if (p.platform !== 'icbc' && !a.display.months[i][key].endsWith('¥' + money(value)))
+                    throw Error('汇总显示错误');
                 if (
                     m.summarySource === 'computed' &&
                     m.count === items.length &&

@@ -1,3 +1,4 @@
+import { bankEditor } from '../templates/icbc/editor.js';
 import { editor } from '../templates/jd-baitiao/editor.js';
 /**
  * @file 主应用程序逻辑
@@ -152,7 +153,7 @@ function drawCanvas() {
 
     const device = getDeviceById(deviceSelect.value);
     const controls = collectControls();
-    if (template.jd) Object.assign(controls, currentTemplateModule.editor?.read());
+    if (template.jd || template.icbc) Object.assign(controls, currentTemplateModule.editor?.read());
     if (template.bill) controls.merchantIconSelection = currentLoadedAssets.billAvatarKey;
     const assets = { ...currentLoadedAssets, ...getCustomIconImages() };
 
@@ -275,6 +276,12 @@ async function switchTemplate(templateName) {
         currentTemplateModule = { base: module.template, template };
         if (template.theme !== themeSelect.value) await refreshTheme();
 
+        if (template.icbc)
+            currentTemplateModule.editor = bankEditor(
+                newContainer.querySelector('.icbc-editor'),
+                templateName,
+                drawCanvas,
+            );
         if (template.jd)
             currentTemplateModule.editor = editor(
                 newContainer.querySelector('.jd-editor'),
@@ -420,10 +427,9 @@ downloadBtn.addEventListener('click', () => {
     const fileName = `${templateSelect.value}-${deviceSelect.value}-${year}-${month}-${day}.png`;
 
     const link = document.createElement('a');
-    link.download =
-        templateSelect.value === 'jd-baitiao-list'
-            ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
-            : fileName;
+    link.download = templateSelect.value.endsWith('-list')
+        ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
+        : fileName;
     link.href = canvas.toDataURL('image/png');
     link.click();
 });

@@ -161,7 +161,15 @@ export async function capture(job) {
             const get = (k) => display['transactions.' + t.id + '.' + k];
             return {
                 id: t.id,
-                title: get('product'),
+                title: get('summary') ?? get('product'),
+                ...(template.icbc
+                    ? {
+                          balance: get('balanceCents'),
+                          card: get('card'),
+                          venue: get('venue') ?? get('counterparty'),
+                          excluded: get('excluded'),
+                      }
+                    : {}),
                 amount: get('amountCents'),
                 category: get('category'),
                 createdAt: get('createdAt'),
@@ -171,9 +179,21 @@ export async function capture(job) {
         });
         display.months = b.months.map((m) => ({
             month: m.month,
+            ...(template.icbc ? { title: display['months.' + m.month + '.month'] } : {}),
             expense: display['months.' + m.month + '.expenseCents'],
             income: display['months.' + m.month + '.incomeCents'],
         }));
+        // 同日只绘制一次日期，后续交易引用原行，不重复制造 OCR 文本。
+        if (template.icbc) {
+            let dateLineIds;
+            for (const [i, row] of annotations.rows.entries()) {
+                const lines = annotations.lines.filter((l) => l.transactionId === row.transactionId);
+                const day = lines.filter((l) => ['day', 'weekday'].includes(l.role));
+                if (day.length) dateLineIds = day.map((l) => l.id);
+                row.dateLineIds = dateLineIds;
+                display.transactions[i].createdAt = lines.find((l) => l.role === 'transaction_time').text;
+            }
+        }
         for (const key of Object.keys(display)) if (key.includes('.')) delete display[key];
     }
     if (!list && !display.amount) throw Error('缺少主金额 ' + id);
@@ -187,6 +207,9 @@ export async function capture(job) {
             platform,
             theme,
             kind: list ? 'transaction_list' : 'detail',
+            ...(template.icbc
+                ? { pageIndex: job.pageIndex, pageCount: job.pageCount, headerStyle: b.headerStyle }
+                : {}),
             ...(template.jd
                 ? { survey: controls.survey, pageIndex: job.pageIndex, pageCount: job.pageCount }
                 : {}),

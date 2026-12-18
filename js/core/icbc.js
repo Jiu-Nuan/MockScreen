@@ -38,8 +38,9 @@ export function icbcJob(
 ) {
     const list = id === 'icbc-list',
         manual = cfg.dataset?.mode === 'manual';
+    const headerRandom = r();
     const pagination = input.pagination || 'single',
-        header = input.headerStyle || 'banner';
+        header = input.headerStyle || (headerRandom < 0.5 ? 'banner' : 'compact');
     if (!['single', 'paginate'].includes(pagination) || !['compact', 'banner'].includes(header))
         throw Error('分页或月份样式无效');
     if (
@@ -53,9 +54,12 @@ export function icbcJob(
     const months = integer(input.months ?? 1, 1, Math.min(100, count));
     const ref = input.referenceDate || '2025-06-26';
     const base = timestamp(ref + ' 23:59:59') + 28800000;
-    const card = mask(input.card, '0000****' + digits(4)),
-        account = mask(input.account, '0001****' + digits(4));
+    const card = mask(input.card ?? input.transactions?.[0]?.card, '0000****' + digits(4)),
+        account = mask(input.account ?? input.transactions?.[0]?.account, '0001****' + digits(4));
     const expanded = bool(input.expanded, r() < 0.6);
+    if (input.groupId != null && !/^[\w-]+$/.test(input.groupId)) throw Error('请使用模拟分组编号');
+    if (list && input.balanceCents != null) throw Error('请用 openingBalanceCents 指定列表期初余额');
+    if (!list && (input.months || input.records)) throw Error('详情不支持列表参数');
     const rows = Array.from({ length: count }, (_, i) => {
         const v = list ? input.transactions?.[i] || {} : input;
         const eventKind =
@@ -100,8 +104,9 @@ export function icbcJob(
             createdAt,
             category: v.category || category,
             venue: v.venue ?? venue,
+            counterparty: v.counterparty ?? counterparty,
             detail: v.detail ?? detail,
-            excluded: bool(v.excluded, eventKind === 'repayment'),
+            excluded: bool(v.excluded ?? input.excluded, eventKind === 'repayment'),
             card,
             account,
             cardType: v.cardType || input.cardType || '工银借记卡',
@@ -120,6 +125,7 @@ export function icbcJob(
                 currency: '人民币',
                 country: 'CHN',
                 bookedCents: n,
+                transactionCents: n,
                 serial:
                     v.serial ??
                     (['refund', 'credit', 'subsidy'].includes(eventKind)
@@ -132,6 +138,21 @@ export function icbcJob(
             });
             if ([...t.note].length > 50 || (t.serial && !/^\d{1,28}$/.test(t.serial)))
                 throw Error('备注或流水号无效');
+        }
+        for (const value of [
+            t.owner,
+            t.note,
+            t.venue,
+            t.summary,
+            t.counterparty,
+            t.detail,
+            t.tag,
+            t.category,
+            t.cardType,
+            t.counterpartyBank,
+        ]) {
+            if (value != null && (typeof value !== 'string' || /\d{12,}/.test(value)))
+                throw Error('文本字段请使用脱敏内容');
         }
         t.summaryContribution = contribution(t);
         return t;
