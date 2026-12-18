@@ -1,3 +1,12 @@
+// 相同模拟订单在列表、详情和弹层使用同一组虚构编号。
+function serial(key, length) {
+    let n = 2166136261;
+    for (const ch of key) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
+    return Array.from({ length }, () => {
+        n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
+        return n % 10;
+    }).join('');
+}
 export const products = {
     coat: ['云杉衣社', '冬季加厚连帽棉服 宽松短款', '灰色 / XL'],
     shoe: ['飞驰运动旗舰店', '轻盈复古校园运动鞋 日常休闲款', '白色 / 41码'],
@@ -13,7 +22,7 @@ export function orderTotals(t) {
     return { incomeCents: 0, expenseCents: t.paidCents - t.refundCents };
 }
 export function cardHeight(t) {
-    return 475 + (t.rating ? 120 : 0) + (t.recommended ? 38 : 0);
+    return 470 + (t.rating ? 108 : 0) + (t.recommended ? 24 : 0);
 }
 function num(v, min = 0, max = 99999999) {
     if (!/^\d+$/.test(String(v)) || +v < min || +v > max) throw Error('订单数值无效');
@@ -31,6 +40,8 @@ export function douyinJob(
 ) {
     const list = id === 'douyin-list',
         manual = cfg.dataset?.mode === 'manual';
+    if (input.groupId != null && !/^[a-zA-Z][\w-]{0,50}$/.test(input.groupId))
+        throw Error('请使用合成分组标识');
     const filter = input.listType || 'all',
         pagination = input.pagination || 'single';
     if (!['all', 'mall', 'group'].includes(filter) || !['single', 'paginate'].includes(pagination))
@@ -56,12 +67,16 @@ export function douyinJob(
         const state =
             v.state ||
             input.eventKind ||
+            (v.sheet === 'refund' || input.sheet === 'refund' ? 'refunded' : null) ||
             (mall ? (r() < 0.3 ? 'closed' : 'completed') : ['completed', 'refunded', 'used'][int(0, 2)]);
         if (!(mall ? ['closed', 'completed'] : ['completed', 'refunded', 'used']).includes(state))
             throw Error('订单状态不适用');
         const closed = state === 'closed',
             refund = state === 'refunded';
-        const sheet = v.sheet || input.sheet || 'none';
+        const sheet =
+            v.sheet ||
+            input.sheet ||
+            (!list && !mall && !manual && r() < 0.45 ? (refund ? 'refund' : 'order') : 'none');
         if (
             !['none', 'order', 'refund'].includes(sheet) ||
             (sheet !== 'none' && (mall || list)) ||
@@ -79,7 +94,12 @@ export function douyinJob(
             throw Error('请完整填写订单');
         const quantity = num(v.quantity ?? 1, 1, 99),
             shippingCents = num(v.shippingCents ?? 0),
-            discountCents = num(v.discountCents ?? 0);
+            discountCents = num(
+                v.discountCents ??
+                    (!manual && v.unitCents == null && v.amount == null && v.amountCents == null && r() < 0.35
+                        ? int(1, 300) * quantity
+                        : 0),
+            );
         const unit = v.unitCents == null ? undefined : num(v.unitCents, 1);
         const n = num(
             v.amount != null
@@ -120,7 +140,7 @@ export function douyinJob(
             refundCents,
             direction: closed || refundCents === n ? 'neutral' : 'expense',
             createdAt: fmt(start),
-            orderNo: digits(18),
+
             sheet,
             expanded: flag(v.expanded, true),
             recommended: mall && flag(v.recommended, false),
@@ -138,6 +158,7 @@ export function douyinJob(
         // 收件信息、手机号、订单号和券号只使用生成值，禁止从外部记录透传。
         for (const key of ['address', 'recipient', 'phone', 'coupon', 'orderNo'])
             if (v[key] != null) throw Error('个人信息与编号由系统模拟');
+        t.orderNo = serial(t.id, 18);
         if (closed) t.cancelledAt = fmt(start + 120000);
         else {
             t.paymentMethod = v.paymentMethod || '支付宝';
@@ -152,7 +173,7 @@ export function douyinJob(
                 if (refund) {
                     t.refundedAt = fmt(v.refundedAt ? timestamp(v.refundedAt) : start + 3600000);
                     if (t.refundedAt < t.paidAt) throw Error('退款时间无效');
-                    t.coupon = digits(14);
+                    t.coupon = serial('coupon-' + t.id, 14);
                 } else t.usedAt = fmt(start + 1800000);
             }
         }

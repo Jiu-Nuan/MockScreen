@@ -162,6 +162,15 @@ export async function capture(job) {
             return {
                 id: t.id,
                 title: get('merchant') ?? get('summary') ?? get('product'),
+                ...(template.douyin
+                    ? {
+                          product: get('product'),
+                          unitPrice: get('unitCents'),
+                          spec: get('spec'),
+                          usedAt: get('usedAt'),
+                          validUntil: get('validUntil'),
+                      }
+                    : {}),
                 ...(template.feed ? { account: get('account') } : {}),
                 ...(template.icbc
                     ? {
@@ -216,6 +225,14 @@ export async function capture(job) {
             platform,
             theme,
             kind: list ? 'transaction_list' : 'detail',
+            ...(template.douyin
+                ? {
+                      pageIndex: job.pageIndex,
+                      pageCount: job.pageCount,
+                      view: list ? 'orders' : b.kind,
+                      sheet: b.sheet,
+                  }
+                : {}),
             ...(template.feed
                 ? {
                       pageIndex: job.pageIndex,

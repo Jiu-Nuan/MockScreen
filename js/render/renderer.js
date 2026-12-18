@@ -43,6 +43,7 @@ export function render(canvas, template, device, controls, assets, status, recor
     const ctx = canvas.getContext('2d');
     const dark =
         template.theme === 'dark' &&
+        !template.douyin &&
         !template.feed &&
         !template.icbc &&
         !template.jd &&

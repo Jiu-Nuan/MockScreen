@@ -1,3 +1,4 @@
+import { orderTotals, price } from '../js/core/douyin.js';
 import { unionAmount } from '../js/core/unionpay.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,16 @@ export function atomic(file, data) {
 }
 export function check(a) {
     const { page: p, annotations: n, business: b } = a;
+    if (p.platform === 'douyin') {
+        for (const t of b.transactions || [b]) {
+            if (
+                t.unitCents * t.quantity + t.shippingCents - t.discountCents !== t.amountCents ||
+                t.paidCents !== (t.state === 'closed' ? 0 : t.amountCents) ||
+                t.refundCents > t.paidCents
+            )
+                throw Error('订单金额不一致');
+        }
+    }
     if (p.kind === 'transaction_list') {
         if (
             !b.transactions.length ||
@@ -28,14 +39,22 @@ export function check(a) {
         for (const [i, t] of b.transactions.entries()) {
             const row = n.rows[i],
                 v = a.display.transactions[i],
-                totals = ['icbc', 'unionpay'].includes(p.platform)
-                    ? bankContribution(t)
-                    : contribution(t.eventKind, t.amountCents);
+                totals =
+                    p.platform === 'douyin'
+                        ? orderTotals(t)
+                        : ['icbc', 'unionpay'].includes(p.platform)
+                          ? bankContribution(t)
+                          : contribution(t.eventKind, t.amountCents);
             if (
                 ids.has(t.id) ||
                 t.id !== row.transactionId ||
                 v.id !== t.id ||
-                v.amount !== (p.platform === 'unionpay' ? unionAmount(t, b.messages) : amountText(t)) ||
+                v.amount !==
+                    (p.platform === 'douyin'
+                        ? price(t.amountCents)
+                        : p.platform === 'unionpay'
+                          ? unionAmount(t, b.messages)
+                          : amountText(t)) ||
                 !v.title ||
                 !Number.isSafeInteger(t.amountCents) ||
                 (t.eventKind === 'preauth_release' ? t.amountCents !== 0 : t.amountCents <= 0) ||
