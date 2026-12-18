@@ -65,7 +65,8 @@ for (const platform of ['wechat', 'alipay', 'unionpay']) {
             status: '支付成功',
             themes: {
                 light: 'existing',
-                dark: id === 'wechat-success' ? 'existing' : id === 'wechat-details' ? 'derived' : 'derived',
+                dark:
+                    id === 'wechat-success' ? 'existing' : id === 'alipay-success' ? 'reference' : 'derived',
             },
         };
     }

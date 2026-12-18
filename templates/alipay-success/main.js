@@ -1,3 +1,4 @@
+import {nightChrome,backdrop} from './night.js';
 /**
  * @file 支付宝支付成功页 - 模板模块 (已升级)
  * @description
@@ -50,6 +51,7 @@ export function initialize(drawCanvas) {
  */
 export const template = {
     // [升级] 模板主题，用于主应用加载 'day' 风格的通用图标。
+    nightBackdrop: backdrop,
     theme: 'day',
     
     // [升级] 模板专属资源。移除了所有状态栏图标。
@@ -158,6 +160,7 @@ export const template = {
 
         // --- 2. [保留] 绘制核心支付信息 ---
         const pi = config.paymentInfo;
+        if(config.night) nightChrome(ctx,assets,rewardSelectionOrder);
         ctx.fillStyle = config.colors.mainText;
         const originalAmount = parseFloat(controls.amount) || 0;
         const deduction = parseFloat(controls.deductionAmount) || 0;
@@ -180,12 +183,12 @@ export const template = {
             ctx.fillText(`¥${finalAmount.toFixed(2)}`, config.canvasWidth / 2, pi.amountY);
         }
 
-        const currentRowHeight = controls.deductionToggle ? 65 : pi.detailsRowHeight;
+        const currentRowHeight = config.night ? 75 : controls.deductionToggle ? 65 : pi.detailsRowHeight;
         let payeeY;
         if (controls.deductionToggle) {
             payeeY = pi.detailsAnchorY - currentRowHeight * 2;
             const deductionY = payeeY + currentRowHeight;
-            ctx.font = pi.detailsFont; ctx.textAlign = 'left'; ctx.fillText('支付宝随机立减', pi.detailsLeftX, deductionY);
+            ctx.font = pi.detailsFont; ctx.textAlign = 'left'; ctx.fillText(config.night ? '平台立减' : '支付宝随机立减', pi.detailsLeftX, deductionY);
             ctx.fillStyle = config.colors.deduction; ctx.textAlign = 'right'; ctx.fillText(`- ¥ ${deduction.toFixed(2)}`, pi.detailsRightX, deductionY);
         } else {
             payeeY = pi.detailsAnchorY - currentRowHeight;
@@ -198,6 +201,7 @@ export const template = {
         ctx.textAlign = 'right'; ctx.fillText(controls.methodInput, pi.detailsRightX, pi.detailsAnchorY);
         
         // --- 3. [保留] 绘制底部奖励模块 (数据源: rewardSelectionOrder 数组) ---
+        if(config.night)return;
         const rw = config.rewards;
         let currentRewardY = rw.startY;
         let currentRewardX = rw.startX;

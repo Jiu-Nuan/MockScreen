@@ -300,7 +300,7 @@ export const template = {
         
         let formattedPaymentTime = '';
         if (controls.paymentTime) {
-            formattedPaymentTime = `${controls.paymentTime.replace('T', ' ')}:00`;
+            formattedPaymentTime = controls.paymentTime.replace('T', ' ') + (controls.paymentTime.length===16?':00':'');
         }
         drawRow('支付时间', formattedPaymentTime); 
         drawRow('付款方式', controls.paymentMethod, true);

@@ -202,7 +202,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
         tradeNo: a.transactionId,
         orderNo: a.transactionId,
         merchantOrderNo: a.merchantId,
-        paymentTime: a.paidAt?.replace(' ', 'T').slice(0, 16),
+        paymentTime: a.paidAt?.replace(' ', 'T').slice(0, s.platform === 'wechat' ? 16 : 19),
         paymentSeconds: a.paidAt?.slice(-2),
         paidAt: chinese(a.paidAt),
         receivedAt: chinese(a.receivedAt),
@@ -210,7 +210,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
         merchantIconSelection:
             input.merchantIconSelection ||
             (!input.merchant || input.merchant === preset.name ? preset.key : 'merchantMarket'),
-        time: date(base).slice(11, 16),
+        time: (a.refundedAt || a.receivedAt || date(base)).slice(11, 16),
         battery: int(...(status.batteryRange || [5, 100]), bar),
         billCategoryName: '其他',
         clearingHouse: '网联清算有限公司',

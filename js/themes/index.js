@@ -37,6 +37,16 @@ export function themed(base, id, theme) {
         config.notification.amountColor = '#9e9e9e';
         Object.assign(config.colors, { mainText: '#9e9e9e', amountColor: '#ffffff', subText: '#9e9e9e' });
     }
+    if (theme === 'dark' && id === 'alipay-success') {
+        delete assets.bg;
+        Object.assign(config, { canvasWidth: 1206, canvasHeight: 2622, night: true });
+        Object.assign(config.paymentInfo, {
+            amountY: 458,
+            amountFont: '142px AlipayNumber',
+            detailsAnchorY: 756,
+            detailsRightX: 1134,
+        });
+    }
     return { ...base, config, assets, id, theme };
 }
 // 仅重绘旧模板的中性色背景和控件，保留彩色品牌、头像及营销图。
