@@ -5,7 +5,9 @@
  */
 
 import { DEVICE_GROUPS, DEFAULT_DEVICE_ID, getDeviceById, getDevicePreset } from './devices.js';
-import { buildStatusIconAssets } from './icon-library.js';
+import {themed} from './themes/index.js';
+import {render,resources} from './render/renderer.js';
+const themeSelect=document.querySelector('#theme-select');
 import { getRandomStatusPreset, randomInt } from './statusbar-presets.js';
 import { randomizePaymentFields } from './payment-random.js';
 import { initializeBankPicker } from './bank-picker.js';
@@ -119,30 +121,6 @@ function updateDeviceInfo() {
 // --- 核心功能 ---
 
 /**
- * 异步加载一组图片资源。
- * @param {object} assetsToLoad 键值对：资源名 -> 路径
- * @returns {Promise<object>}
- */
-function loadAssets(assetsToLoad) {
-    if (!assetsToLoad || Object.keys(assetsToLoad).length === 0) {
-        return Promise.resolve({});
-    }
-
-    const promises = Object.entries(assetsToLoad).map(([key, src]) => new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve({ key, img });
-        img.onerror = () => reject(new Error(`资源加载失败: ${src}`));
-        img.src = new URL(src, siteRoot).href;
-    }));
-
-    return Promise.all(promises).then(results => {
-        const loaded = {};
-        results.forEach(({ key, img }) => { loaded[key] = img; });
-        return loaded;
-    });
-}
-
-/**
  * 收集控制面板上的所有值。
  * @returns {object}
  */
@@ -180,51 +158,12 @@ function drawCanvas() {
     const controls = collectControls();
     const assets = { ...currentLoadedAssets, ...getCustomIconImages() };
 
-    canvas.width = device.width;
-    canvas.height = device.height;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, device.width, device.height);
-
-    // 1. 背景铺满所选机型分辨率
-    if (assets.bg) {
-        ctx.drawImage(assets.bg, 0, 0, device.width, device.height);
-    } else if (template.drawBackdrop) {
-        template.drawBackdrop(ctx, device.width, device.height);
-    } else if (config.colors?.background) {
-        ctx.fillStyle = config.colors.background;
-        ctx.fillRect(0, 0, device.width, device.height);
-    }
-
-    // 2. 状态栏：先抹除背景中预置的状态栏元素，再按机型样式绘制
-    const metrics = getStatusBarMetrics(device, statusBarStyleSelect.value);
-    drawStatusBarBackplate(ctx, assets.bg, device, metrics.height);
-
-    const autoColor = (config.colors && config.colors.statusBar) || '#000000';
-    const colorMap = { dark: '#000000', light: '#FFFFFF' };
-    const color = colorMap[statusBarColorSelect.value] || autoColor;
-
-    const targets = readStatusBarIconTargets(device);
-    drawStatusBar(ctx, {
-        device,
-        styleId: statusBarStyleSelect.value,
-        color,
-        time: controls.time,
-        battery: controls.battery,
-        charging: batteryChargingCheckbox.checked,
-        showBatteryPercent: batteryPercentCheckbox.checked,
-        leftTargets: targets.left,
-        rightTargets: targets.right,
-        assets
+    const targets=readStatusBarIconTargets(device);
+    render(canvas,template,device,controls,assets,{
+        styleId:statusBarStyleSelect.value,foreground:statusBarColorSelect.value,
+        charging:batteryChargingCheckbox.checked,showBatteryPercent:batteryPercentCheckbox.checked,
+        leftTargets:targets.left,rightTargets:targets.right
     });
-
-    // 3. 模板内容：以模板设计尺寸绘制，并缩放到机型分辨率
-    const scaleX = device.width / config.canvasWidth;
-    const scaleY = device.height / config.canvasHeight;
-    ctx.save();
-    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-    template.draw(ctx, config, controls, assets);
-    ctx.restore();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 /**
@@ -314,7 +253,7 @@ async function switchTemplate(templateName) {
         const modulePath = `../templates/${templateName}/main.js`;
         const module = await import(modulePath);
         if (!newContainer.isConnected) return;
-        const template = module.template;
+        const template = themed(module.template,templateName,themeSelect.value);
 
         // 注入模板控件 + 通用状态栏图标控件
         const templateSpecificHTML = template.getControlsHTML();
@@ -326,12 +265,11 @@ async function switchTemplate(templateName) {
         if (statusFields) statusbarControlsContainer.append(statusFields);
 
         // 按模板主题加载通用图标（白天/夜间）
-        const themeSuffix = template.theme === 'night' ? 'nighi' : '';
-        const assetsToLoad = { ...buildStatusIconAssets(themeSuffix), ...template.assets };
-        const assets = await loadAssets(assetsToLoad);
+        const assets=await resources(template,statusBarColorSelect.value);
+        await Promise.all([...document.fonts].map(font=>font.load()));
         if (!newContainer.isConnected) return;
         currentLoadedAssets = assets;
-        currentTemplateModule = module;
+        currentTemplateModule = {base:module.template,template};
 
         bindControlListeners();
         initializeBankPicker(newContainer);
@@ -387,7 +325,20 @@ function resetStatusIcons() {
 deviceSelect.addEventListener('change', resetStatusIcons);
 statusBarStyleSelect.addEventListener('change', resetStatusIcons);
 
-statusBarColorSelect.addEventListener('input', drawCanvas);
+let revision=0;
+async function refreshTheme(){
+    const active=currentTemplateModule;
+    if(!active)return;
+    const token=++revision;
+    const template=themed(active.base,active.template.id,themeSelect.value);
+    const assets=await resources(template,statusBarColorSelect.value);
+    if(active!==currentTemplateModule || token!==revision)return;
+    Object.assign(currentLoadedAssets,assets);
+    active.template=template;
+    drawCanvas();
+}
+themeSelect.addEventListener('change',refreshTheme);
+statusBarColorSelect.addEventListener('input',refreshTheme);
 batteryChargingCheckbox.addEventListener('input', drawCanvas);
 batteryPercentCheckbox.addEventListener('input', drawCanvas);
 
@@ -409,6 +360,7 @@ randomStatusBarBtn.addEventListener('click', () => {
 });
 
 randomPaymentBtn.addEventListener('click', () => {
+    if(document.querySelector("#random-theme").checked){themeSelect.value=Math.random()<0.5?"dark":"light"; refreshTheme();}
     batchControlChanges(() => randomizePaymentFields(templateControlsContainer));
 });
 
