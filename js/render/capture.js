@@ -53,12 +53,20 @@ function record(ctx, job, assets, height, result) {
             return;
         }
         const id = 'line-' + (lines.length + 1);
-        const role = field === 'amountCents' ? 'primary_amount' : field || 'text';
+        const meta = field?.key ? field : {};
+        field = meta.key ?? field;
+        const owner = meta.transactionId
+            ? { transactionId: meta.transactionId }
+            : meta.month
+              ? { month: meta.month }
+              : {};
+        const role = meta.role || (field === 'amountCents' ? 'primary_amount' : field || 'text');
         const line = {
             id,
             text,
             box,
             role,
+            ...owner,
             clipped,
             font: ctx.font,
             align: ctx.textAlign,
@@ -70,10 +78,11 @@ function record(ctx, job, assets, height, result) {
             return;
         }
         lines.push(line);
+        if (meta.transactionId) result.rows.at(-1).lineIds.push(id);
         if (!field) return;
         (fieldLinks[field] ??= []).push(id);
         const token = field.endsWith('Cents')
-            ? text.match(/[\d,]+\.\d{2}/)?.[0]
+            ? text.match(/[\d,]+(?:\.\d{1,2})?/)?.[0]
             : text.includes(b[field])
               ? String(b[field])
               : text;
@@ -86,17 +95,24 @@ function record(ctx, job, assets, height, result) {
               : field.replace(/([A-Z])/g, '_$1').toUpperCase();
         entities.push({
             type,
+            ...owner,
+            role,
             lineId: id,
             start,
             end: start + [...token].length,
             text: token,
-            ...(type === 'AMOUNT' ? { valueCents: b[field] } : {}),
+            ...(type === 'AMOUNT' ? { valueCents: meta.value ?? b[field] } : {}),
         });
         if (field === 'amountCents' && /^[+−-]/.test(text))
             entities.push({ type: 'DIRECTION', lineId: id, start: 0, end: 1, text: text[0] });
     }
     return new Proxy(ctx, {
         get(t, k) {
+            if (k === 'beginRecord')
+                return (transactionId, ...rect) =>
+                    (result.rows ??= []).push({ transactionId, box: bounds(...rect).box, lineIds: [] });
+            if (k === 'ignoreRegion')
+                return (role, ...rect) => ignoredRegions.push({ role, box: bounds(...rect).box });
             if (k === 'fillText') return fillText;
             if (k === 'drawImage') return drawImage;
             const v = t[k];
@@ -124,7 +140,31 @@ export async function capture(job) {
             .map((id) => annotations.lines.find((l) => l.id === id).text)
             .join('\n');
     if (template.bill) display.title = annotations.lines[0]?.text;
-    if (!display.amount) throw Error('缺少主金额 ' + id);
+    const b = job.business;
+    const list = !!b.transactions;
+    if (list) {
+        display.visibleTransactionCount = b.transactions.length;
+        display.remainingTransactionCount = b.remaining;
+        display.transactions = b.transactions.map((t) => {
+            const get = (k) => display['transactions.' + t.id + '.' + k];
+            return {
+                id: t.id,
+                title: get('product'),
+                amount: get('amountCents'),
+                category: get('category'),
+                createdAt: get('createdAt'),
+                quantity: get('quantity'),
+                status: get('status') || get('billMonth'),
+            };
+        });
+        display.months = b.months.map((m) => ({
+            month: m.month,
+            expense: display['months.' + m.month + '.expenseCents'],
+            income: display['months.' + m.month + '.incomeCents'],
+        }));
+        for (const key of Object.keys(display)) if (key.includes('.')) delete display[key];
+    }
+    if (!list && !display.amount) throw Error('缺少主金额 ' + id);
     const { platform, themes } = templates[id];
     return {
         png: canvas.toDataURL().split(',')[1],
@@ -134,7 +174,19 @@ export async function capture(job) {
             template: id,
             platform,
             theme,
-            calibration: themes[theme],
+            kind: list ? 'transaction_list' : 'detail',
+            ...(template.jd
+                ? { survey: controls.survey, pageIndex: job.pageIndex, pageCount: job.pageCount }
+                : {}),
+            calibration:
+                template.jd &&
+                (['mixed', 'refund'].includes(b.listType) ||
+                    b.eventKind === 'preauth_release' ||
+                    b.eventKind === 'preauth_capture' ||
+                    (b.eventKind === 'refund' && b.expanded) ||
+                    b.ordersExpanded)
+                    ? 'derived'
+                    : themes[theme],
             device,
             width: canvas.width,
             height: canvas.height,

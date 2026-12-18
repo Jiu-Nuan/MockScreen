@@ -22,9 +22,13 @@ export async function* variants(image, label, opts) {
             a.page.width = w;
             a.page.height = h;
             ops.scale = scale;
-            for (const row of [...a.annotations.lines, ...a.annotations.ignoredRegions])
+            for (const row of [
+                ...a.annotations.lines,
+                ...a.annotations.ignoredRegions,
+                ...(a.annotations.rows || []),
+            ])
                 row.box = row.box.map((v, k) =>
-                    (k < 2 ? Math.floor : Math.ceil)(k % 2 ? v * h / height : v * w / width),
+                    (k < 2 ? Math.floor : Math.ceil)(k % 2 ? (v * h) / height : (v * w) / width),
                 );
         }
         if (r() < opts.blur.probability) pipeline = pipeline.blur((ops.sigma = sample(opts.blur.sigmaRange)));

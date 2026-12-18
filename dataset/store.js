@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { random } from '../js/core/generator.js';
 import { variants, dhash } from './augment.js';
 
+import { amountText, contribution, money } from '../js/core/jd.js';
 import sharp from 'sharp';
 export const hash = (v) => createHash('sha256').update(v).digest('hex');
 export const json = (v) => JSON.stringify(v) + '\n';
@@ -14,18 +15,70 @@ export function atomic(file, data) {
 }
 export function check(a) {
     const { page: p, annotations: n, business: b } = a;
-    if (
+    if (p.kind === 'transaction_list') {
+        if (
+            !b.transactions.length ||
+            n.rows.length !== b.transactions.length ||
+            a.display.transactions.length !== n.rows.length
+        )
+            throw Error('列表笔数错误');
+        const ids = new Set();
+        for (const [i, t] of b.transactions.entries()) {
+            const row = n.rows[i],
+                v = a.display.transactions[i],
+                totals = contribution(t.eventKind, t.amountCents);
+            if (
+                ids.has(t.id) ||
+                t.id !== row.transactionId ||
+                v.id !== t.id ||
+                v.amount !== amountText(t) ||
+                !v.title ||
+                !Number.isSafeInteger(t.amountCents) ||
+                (t.eventKind === 'preauth_release' ? t.amountCents !== 0 : t.amountCents <= 0) ||
+                totals.expenseCents !== t.summaryContribution.expenseCents ||
+                totals.incomeCents !== t.summaryContribution.incomeCents
+            )
+                throw Error('交易行错误 ' + t.id);
+            ids.add(t.id);
+            const amountIds = n.fieldLinks['transactions.' + t.id + '.amountCents'];
+            if (amountIds?.length !== 1 || !row.lineIds.includes(amountIds[0])) throw Error('金额关联错误');
+            for (const id of row.lineIds) {
+                const line = n.lines.find((l) => l.id === id);
+                if (
+                    line?.transactionId !== t.id ||
+                    line.box.some((v, k) => (k < 2 ? v < row.box[k] : v > row.box[k])) ||
+                    (id === amountIds[0] && line.text !== v.amount)
+                )
+                    throw Error('跨行或截断 ' + id);
+            }
+        }
+        for (const [i, m] of b.months.entries()) {
+            const items = b.transactions.filter((t) => t.createdAt.startsWith(m.month));
+            if (items.length !== m.visibleCount || !items.length || m.count < items.length)
+                throw Error('月份分组错误');
+            for (const key of ['expense', 'income']) {
+                const value = m[key + 'Cents'];
+                if (!a.display.months[i][key].endsWith('¥' + money(value))) throw Error('汇总显示错误');
+                if (
+                    m.summarySource === 'computed' &&
+                    m.count === items.length &&
+                    items.reduce((s, t) => s + t.summaryContribution[key + 'Cents'], 0) !== value
+                )
+                    throw Error('汇总错误');
+            }
+        }
+    } else if (
         !a.display.amount ||
         !Number.isSafeInteger(b.amountCents) ||
-        b.amountCents <= 0 ||
+        (b.eventKind === 'preauth_release' ? b.amountCents !== 0 : b.amountCents <= 0) ||
         Math.round(Number(a.display.amount.replace(/[^0-9.]/g, '')) * 100) !== b.amountCents
     )
         throw Error('金额与显示不符');
     for (const {
         box: [x, y, r, d],
-    } of [...n.lines, ...n.ignoredRegions])
+    } of [...n.lines, ...n.ignoredRegions, ...(n.rows || [])])
         if (!(x >= 0 && y >= 0 && r <= p.width && d <= p.height && r > x && d > y)) throw Error('坐标越界');
-    if (!n.fieldLinks.amountCents?.length) throw Error('缺少主金额关联');
+    if (!b.transactions && !n.fieldLinks.amountCents?.length) throw Error('缺少主金额关联');
     for (const ids of Object.values(n.fieldLinks))
         for (const id of ids) if (!n.lines.some((l) => l.id === id)) throw Error('字段关联缺失');
     for (const e of n.entities) {
@@ -41,9 +94,13 @@ function groups(g, c) {
 }
 export async function save(dir, cfg, job, index, capture, single) {
     const { png, ...data } = capture;
-    const sampleId = (single ? 'sample' : 'ms-' + String(index + 1).padStart(8, '0')) + '-' + job.theme;
+    const sampleId =
+        (single ? 'sample' : 'ms-' + String(index + 1).padStart(8, '0')) +
+        '-' +
+        job.theme +
+        (job.pageCount > 1 ? '-p' + (job.pageIndex + 1) : '');
     const a = {
-        schemaVersion: 1,
+        schemaVersion: job.business.transactions ? 2 : 1,
         source: 'synthetic',
         generator: 'mockscreen',
         sampleId,
@@ -77,8 +134,26 @@ export async function save(dir, cfg, job, index, capture, single) {
             template: job.template,
             device: job.device,
             theme: job.theme,
-            eventKind: a.business.eventKind,
-            amountCents: a.business.amountCents,
+            pageKind: label.page.kind,
+            ...(a.business.transactions
+                ? {
+                      transactionCount: a.business.transactions.length,
+                      monthCount: a.business.months.length,
+                      eventKinds: a.business.transactions.map((t) => t.eventKind),
+                      pageIndex: job.pageIndex,
+                      listType: a.business.listType,
+                      amounts: a.business.transactions.map((t) => t.amountCents),
+                      summaries: a.business.months.map((m) => [m.expenseCents, m.incomeCents]),
+                      shortened: a.display.transactions.filter((t) => t.title.endsWith('…')).length,
+                  }
+                : {
+                      eventKind: a.business.eventKind,
+                      amountCents: a.business.amountCents,
+                      expanded: a.business.expanded,
+                      installments: a.business.installments,
+                      discount: !!a.business.discountCents,
+                      cashback: !!a.business.cashbackCents,
+                  }),
         };
         atomic(path.join(dir, row.image), image);
         atomic(path.join(dir, row.annotation), json(label));
@@ -140,15 +215,36 @@ export function finish(dir, completed, errors, cfg) {
 }
 export function stats(rows) {
     const out = { images: rows.length };
-    for (const r of rows)
-        for (const k of ['template', 'theme', 'device', 'eventKind', 'split', 'amount']) {
-            const name =
-                k === 'amount'
-                    ? [100, 2000, 10000, 100000].find((n) => r.amountCents < n) || '100000+'
-                    : r[k];
-            const map = (out[k] ??= {});
-            map[name] = (map[name] || 0) + 1;
+    function add(key, v) {
+        if (v == null) return;
+        const map = (out[key] ??= {});
+        map[v] = (map[v] || 0) + 1;
+    }
+    for (const r of rows) {
+        for (const k of [
+            'template',
+            'theme',
+            'device',
+            'split',
+            'pageKind',
+            'transactionCount',
+            'monthCount',
+            'listType',
+            'expanded',
+            'installments',
+            'discount',
+            'cashback',
+            'shortened',
+        ])
+            add(k, r[k]);
+        for (const k of r.eventKinds || [r.eventKind]) add('eventKind', k);
+        for (const n of r.amounts || [r.amountCents])
+            add('amount', n === 0 ? 'zero' : [100, 2000, 10000, 100000].find((x) => n < x) || '100000+');
+        for (const [expense, income] of r.summaries || []) {
+            add('monthlyExpenseCents', expense);
+            add('monthlyIncomeCents', income);
         }
+    }
     return out;
 }
 export async function validate(dir, rows, strict) {
