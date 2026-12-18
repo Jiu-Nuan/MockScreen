@@ -1,0 +1,10 @@
+version: 1
+dataset: {name: unionpay-feeds, count: 1000, seed: 42, mode: random}
+templates: {unionpay-list: 55, unionpay-messages: 45}
+devices:
+  weights: {xiaomi-15: 50, huawei-mate-60-pro: 20, iphone-15-pro-max: 30}
+appearance:
+  theme: {strategy: weighted, weights: {light: 70, dark: 30}}
+  statusBar: {style: none}
+augmentation: {enabled: true, probability: 0.3}
+output: {directory: ./output/unionpay-feeds}

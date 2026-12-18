@@ -1,3 +1,4 @@
+import { unionAmount } from '../js/core/unionpay.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -27,13 +28,14 @@ export function check(a) {
         for (const [i, t] of b.transactions.entries()) {
             const row = n.rows[i],
                 v = a.display.transactions[i],
-                totals =
-                    p.platform === 'icbc' ? bankContribution(t) : contribution(t.eventKind, t.amountCents);
+                totals = ['icbc', 'unionpay'].includes(p.platform)
+                    ? bankContribution(t)
+                    : contribution(t.eventKind, t.amountCents);
             if (
                 ids.has(t.id) ||
                 t.id !== row.transactionId ||
                 v.id !== t.id ||
-                v.amount !== amountText(t) ||
+                v.amount !== (p.platform === 'unionpay' ? unionAmount(t, b.messages) : amountText(t)) ||
                 !v.title ||
                 !Number.isSafeInteger(t.amountCents) ||
                 (t.eventKind === 'preauth_release' ? t.amountCents !== 0 : t.amountCents <= 0) ||
@@ -41,6 +43,25 @@ export function check(a) {
                 totals.incomeCents !== t.summaryContribution.incomeCents
             )
                 throw Error('交易行错误 ' + t.id);
+            if (p.platform === 'unionpay') {
+                if (v.account !== t.account || !v.createdAt) throw Error('账户或时间关联错误');
+                if (
+                    b.messages
+                        ? v.status !== t.status ||
+                          v.createdAt !==
+                              t.createdAt.slice(0, 16).replace(/(\d+)-(\d+)-(\d+)/, '$1年$2月$3日')
+                        : v.createdAt !== t.createdAt.slice(11, 16) ||
+                          !row.dateLineIds?.some((id) =>
+                              n.lines.some(
+                                  (l) =>
+                                      l.id === id &&
+                                      l.month === t.createdAt.slice(0, 7) &&
+                                      l.text.startsWith(t.createdAt.slice(5, 10).replace('-', '.')),
+                              ),
+                          )
+                )
+                    throw Error('消息状态或日期缺失');
+            }
             if (p.platform === 'icbc') {
                 const day = n.lines.find((l) => l.id === row.dateLineIds?.[0]);
                 if (
@@ -82,7 +103,11 @@ export function check(a) {
                 throw Error('月份分组错误');
             for (const key of ['expense', 'income']) {
                 const value = m[key + 'Cents'];
-                if (p.platform !== 'icbc' && !a.display.months[i][key].endsWith('¥' + money(value)))
+                if (
+                    p.platform !== 'icbc' &&
+                    !b.messages &&
+                    !a.display.months[i][key].endsWith('¥' + money(value))
+                )
                     throw Error('汇总显示错误');
                 if (
                     m.summarySource === 'computed' &&

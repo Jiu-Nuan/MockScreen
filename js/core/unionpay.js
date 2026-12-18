@@ -105,6 +105,7 @@ export function unionJob(
             summaryContribution: { incomeCents: income ? n : 0, expenseCents: income ? 0 : n },
         };
         if (
+            typeof t.id !== 'string' ||
             !/^[\w-]+$/.test(t.id) ||
             typeof t.tail !== 'string' ||
             !/^\d{4}$/.test(t.tail) ||
@@ -113,9 +114,15 @@ export function unionJob(
             )
         )
             throw Error('请使用模拟名称和四位字符串卡尾号');
+        t.account = t.bank + (messages ? '银联' + t.cardType : '') + '[' + t.tail + ']';
+        if (messages) t.sender = '支付助手';
         return t;
     });
+    if (input.groupId != null && (typeof input.groupId !== 'string' || !input.groupId.trim()))
+        throw Error('模拟分组 ID 无效');
+    if (new Set(rows.map((t) => t.id)).size !== rows.length) throw Error('交易编号重复');
     const selected = rows.filter((t) => allowed.includes(t.eventKind));
+    if (!selected.length) throw Error('当前筛选无记录，请切换分类或添加记录');
     const all = paginate(
         selected,
         input.summaries,

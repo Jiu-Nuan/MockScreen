@@ -1,7 +1,12 @@
+import { kinds } from '../../js/core/unionpay.js';
 import { generate } from '../../js/core/generator.js';
 import { scenes } from '../../js/core/icbc.js';
 
 const labels = {
+    merchant: '交易对象',
+    bank: '银行名称',
+    tail: '模拟卡尾号',
+    listType: '筛选分类',
     eventKind: '业务场景',
     amount: '交易金额（元）',
     summary: '业务摘要',
@@ -27,7 +32,7 @@ const labels = {
     cardType: '卡种',
     pagination: '显示方式',
 };
-const options = {
+const commonOptions = {
     eventKind: Object.fromEntries(Object.entries(scenes).map(([k, v]) => [k, v[0]])),
     headerStyle: { banner: '月份横幅', compact: '紧凑年月' },
     pagination: { single: '单屏', paginate: '完整分页' },
@@ -45,7 +50,21 @@ function button(parent, title, action) {
     return el;
 }
 export function bankEditor(root, template, draw) {
-    const list = template === 'icbc-list',
+    const feed = template.startsWith('unionpay-');
+    const options = feed
+        ? {
+              ...commonOptions,
+              eventKind: kinds,
+              listType: {
+                  all: '全部',
+                  online: '网购',
+                  offline: '线下消费',
+                  transfer: '转账',
+                  repayment: '信用卡还款',
+              },
+          }
+        : commonOptions;
+    const list = feed || template === 'icbc-list',
         error = node(root, 'output'),
         panel = node(root, 'section'),
         pager = node(root, 'div');
@@ -65,23 +84,31 @@ export function bankEditor(root, template, draw) {
             'transactionId',
         ])
             delete row[k];
+        if (feed) return row;
         if (list) for (const k of ['card', 'account', 'cardType', 'balanceCents']) delete row[k];
         return row;
     }
     function load(data, random) {
         const generated = make(data, random),
             first = generated.ledger[0];
-        input = list
+        input = feed
             ? {
-                  card: first.card,
-                  account: first.account,
-                  cardType: first.cardType,
-                  headerStyle: generated.business.headerStyle,
-                  pagination: data.pagination || 'paginate',
-                  openingBalanceCents: generated.business.openingBalanceCents,
                   transactions: generated.ledger.map(clean),
+                  pagination: data.pagination || 'paginate',
+                  listType: generated.business.listType,
+                  summaries: data.summaries,
               }
-            : clean(first);
+            : list
+              ? {
+                    card: first.card,
+                    account: first.account,
+                    cardType: first.cardType,
+                    headerStyle: generated.business.headerStyle,
+                    pagination: data.pagination || 'paginate',
+                    openingBalanceCents: generated.business.openingBalanceCents,
+                    transactions: generated.ledger.map(clean),
+                }
+              : clean(first);
         if (data.groupId) input.groupId = data.groupId;
         index = 0;
         update(true);
@@ -135,7 +162,7 @@ export function bankEditor(root, template, draw) {
         } else el.value = row[k] ?? '';
         el.oninput = () => {
             row[k] = el.type === 'checkbox' ? el.checked : el.value;
-            if (k === 'eventKind') {
+            if (!feed && k === 'eventKind') {
                 const fresh = clean(
                     make(list ? { transactions: [{ eventKind: row[k] }] } : { eventKind: row[k] }, seed())
                         .ledger[0],
@@ -153,47 +180,61 @@ export function bankEditor(root, template, draw) {
                 ])
                     if (name in fresh) row[name] = fresh[name];
             }
-            update(k === 'eventKind');
+            update(k === 'eventKind' || k === 'listType');
         };
-        if (list && ['amount', 'createdAt', 'summary'].includes(k)) el.onchange = () => update(true);
+        if (list && ['amount', 'createdAt', 'summary', 'merchant'].includes(k))
+            el.onchange = () => update(true);
     }
     function build() {
         panel.replaceChildren();
-        for (const k of [
-            'card',
-            'account',
-            'cardType',
-            ...(list ? ['openingBalanceCents', 'headerStyle', 'pagination'] : ['balanceCents', 'expanded']),
-        ])
+        for (const k of feed
+            ? template === 'unionpay-list'
+                ? ['listType', 'pagination']
+                : ['pagination']
+            : [
+                  'card',
+                  'account',
+                  'cardType',
+                  ...(list
+                      ? ['openingBalanceCents', 'headerStyle', 'pagination']
+                      : ['balanceCents', 'expanded']),
+              ])
             field(panel, input, k);
         const rows = list
             ? [...input.transactions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             : [input];
         for (const t of rows) {
             const box = node(panel, list ? 'details' : 'fieldset');
-            if (list) node(box, 'summary', t.createdAt.slice(0, 10) + ' · ' + t.summary + ' · ' + t.amount);
-            for (const k of [
-                'eventKind',
-                'amount',
-                'createdAt',
-                'summary',
-                'venue',
-                'category',
-                'counterparty',
-                'excluded',
-                ...(list
-                    ? []
-                    : [
-                          'detail',
-                          'owner',
-                          'counterpartyBank',
-                          'counterpartyAccount',
-                          'serial',
-                          'showOrder',
-                          'tag',
-                          'note',
-                      ]),
-            ])
+            if (list)
+                node(
+                    box,
+                    'summary',
+                    t.createdAt.slice(0, 10) + ' · ' + (feed ? t.merchant : t.summary) + ' · ' + t.amount,
+                );
+            for (const k of feed
+                ? ['eventKind', 'merchant', 'amount', 'bank', 'tail', 'cardType', 'createdAt']
+                : [
+                      'eventKind',
+                      'amount',
+                      'createdAt',
+                      'summary',
+                      'venue',
+                      'category',
+                      'counterparty',
+                      'excluded',
+                      ...(list
+                          ? []
+                          : [
+                                'detail',
+                                'owner',
+                                'counterpartyBank',
+                                'counterpartyAccount',
+                                'serial',
+                                'showOrder',
+                                'tag',
+                                'note',
+                            ]),
+                  ])
                 field(box, t, k);
             if (list) {
                 button(box, '复制', () => {
@@ -208,7 +249,11 @@ export function bankEditor(root, template, draw) {
         }
         if (list)
             button(panel, '添加记录', () => {
-                input.transactions.push(clean(make({ records: 1 }, seed()).ledger[0]));
+                input.transactions.push(
+                    clean(
+                        make({ records: 1, ...(feed ? { listType: input.listType } : {}) }, seed()).ledger[0],
+                    ),
+                );
                 update(true);
             });
         button(panel, '导出 JSON', () => {
@@ -232,11 +277,24 @@ export function bankEditor(root, template, draw) {
             }
         };
     }
-    load(list ? { records: 9, pagination: 'paginate' } : { eventKind: 'recharge', expanded: true });
+    load(
+        feed
+            ? { records: template === 'unionpay-list' ? 6 : 3, pagination: 'paginate' }
+            : list
+              ? { records: 9, pagination: 'paginate' }
+              : { eventKind: 'recharge', expanded: true },
+    );
     return {
         page: () => index,
         read: () => ({ data: job.pages[index].business }),
         randomize: () =>
-            load(list ? { pagination: input.pagination, headerStyle: input.headerStyle } : {}, seed()),
+            load(
+                feed
+                    ? { pagination: input.pagination, listType: input.listType }
+                    : list
+                      ? { pagination: input.pagination, headerStyle: input.headerStyle }
+                      : {},
+                seed(),
+            ),
     };
 }

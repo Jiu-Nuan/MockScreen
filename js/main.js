@@ -52,7 +52,8 @@ function selectedDevice() {
 
 function refreshStatusControls() {
     const style = resolveStatusBarStyle(selectedDevice(), statusBarStyleSelect.value);
-    randomStatusBarBtn.disabled = !currentTemplateModule || style === 'none';
+    randomStatusBarBtn.disabled =
+        !currentTemplateModule || currentTemplateModule.template.feed || style === 'none';
 }
 
 function batchControlChanges(change) {
@@ -153,7 +154,8 @@ function drawCanvas() {
 
     const device = getDeviceById(deviceSelect.value);
     const controls = collectControls();
-    if (template.jd || template.icbc) Object.assign(controls, currentTemplateModule.editor?.read());
+    if (template.jd || template.icbc || template.feed)
+        Object.assign(controls, currentTemplateModule.editor?.read());
     if (template.bill) controls.merchantIconSelection = currentLoadedAssets.billAvatarKey;
     const assets = { ...currentLoadedAssets, ...getCustomIconImages() };
 
@@ -276,9 +278,9 @@ async function switchTemplate(templateName) {
         currentTemplateModule = { base: module.template, template };
         if (template.theme !== themeSelect.value) await refreshTheme();
 
-        if (template.icbc)
+        if (template.icbc || template.feed)
             currentTemplateModule.editor = bankEditor(
-                newContainer.querySelector('.icbc-editor'),
+                newContainer.querySelector('.icbc-editor,.feed-editor'),
                 templateName,
                 drawCanvas,
             );
@@ -427,9 +429,10 @@ downloadBtn.addEventListener('click', () => {
     const fileName = `${templateSelect.value}-${deviceSelect.value}-${year}-${month}-${day}.png`;
 
     const link = document.createElement('a');
-    link.download = templateSelect.value.endsWith('-list')
-        ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
-        : fileName;
+    link.download =
+        templateSelect.value.endsWith('-list') || templateSelect.value === 'unionpay-messages'
+            ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
+            : fileName;
     link.href = canvas.toDataURL('image/png');
     link.click();
 });

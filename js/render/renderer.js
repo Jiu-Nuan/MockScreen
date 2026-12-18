@@ -43,6 +43,7 @@ export function render(canvas, template, device, controls, assets, status, recor
     const ctx = canvas.getContext('2d');
     const dark =
         template.theme === 'dark' &&
+        !template.feed &&
         !template.icbc &&
         !template.jd &&
         !template.bill &&
@@ -56,7 +57,8 @@ export function render(canvas, template, device, controls, assets, status, recor
         ctx.fillStyle = config.palette.surface;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    const height = getStatusBarMetrics(device, status.styleId).height;
+    if (template.feed) status = { ...status, styleId: 'none' };
+    const height = status.styleId === 'none' ? 0 : getStatusBarMetrics(device, status.styleId).height;
     drawStatusBarBackplate(ctx, assets.bg, device, height);
     drawStatusBar(ctx, {
         ...status,

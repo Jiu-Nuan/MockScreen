@@ -161,7 +161,8 @@ export async function capture(job) {
             const get = (k) => display['transactions.' + t.id + '.' + k];
             return {
                 id: t.id,
-                title: get('summary') ?? get('product'),
+                title: get('merchant') ?? get('summary') ?? get('product'),
+                ...(template.feed ? { account: get('account') } : {}),
                 ...(template.icbc
                     ? {
                           balance: get('balanceCents'),
@@ -179,11 +180,19 @@ export async function capture(job) {
         });
         display.months = b.months.map((m) => ({
             month: m.month,
-            ...(template.icbc ? { title: display['months.' + m.month + '.month'] } : {}),
+            ...(template.icbc || (template.feed && !b.messages)
+                ? { title: display['months.' + m.month + '.month'] }
+                : {}),
             expense: display['months.' + m.month + '.expenseCents'],
             income: display['months.' + m.month + '.incomeCents'],
         }));
         // 同日只绘制一次日期，后续交易引用原行，不重复制造 OCR 文本。
+        if (template.feed && !b.messages) {
+            for (const [i, row] of annotations.rows.entries()) {
+                const date = b.transactions[i].createdAt.slice(0, 10);
+                row.dateLineIds = annotations.fieldLinks['days.' + date];
+            }
+        }
         if (template.icbc) {
             let dateLineIds;
             for (const [i, row] of annotations.rows.entries()) {
@@ -207,6 +216,13 @@ export async function capture(job) {
             platform,
             theme,
             kind: list ? 'transaction_list' : 'detail',
+            ...(template.feed
+                ? {
+                      pageIndex: job.pageIndex,
+                      pageCount: job.pageCount,
+                      view: b.messages ? 'messages' : 'records',
+                  }
+                : {}),
             ...(template.icbc
                 ? { pageIndex: job.pageIndex, pageCount: job.pageCount, headerStyle: b.headerStyle }
                 : {}),
