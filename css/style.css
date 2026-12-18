@@ -444,3 +444,12 @@ textarea.control:focus {
 .bank-picker .bank-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .bank-picker button[aria-pressed="true"] { border-color: var(--theme-color); color: #0056b3; background: #e7f3ff; }
 .control::placeholder { color: #757b84; opacity: 1; }
+
+.jd-editor fieldset { min-width: 0; margin-block: 12px; }
+.jd-editor label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.jd-editor label > :is(input, select):not([type=checkbox]) { width: 64%; min-width: 0; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; }
+.jd-editor button { padding: 7px 10px; margin: 4px; width: auto; }
+.jd-editor details { padding-block: 10px; border-bottom: 1px solid var(--border-color); }
+.jd-editor summary { cursor: pointer; overflow-wrap: anywhere; }
+.jd-editor output { color: #b73535; }
+.jd-editor > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }

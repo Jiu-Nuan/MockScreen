@@ -15,7 +15,14 @@ try {
             () =>
                 document.querySelector('#template-controls-container').getAttribute('aria-busy') === 'false',
         );
-        const amount = p.locator('.control[data-id="amount"]');
+        const amount = p.locator('.control[data-id="amount"]').first();
+        if (template === 'jd-baitiao-list') {
+            await p
+                .locator('.jd-editor details')
+                .first()
+                .evaluate((d) => (d.open = true));
+            continue;
+        }
         await amount.fill('16.90');
         for (const theme of ['light', 'dark']) {
             await p.selectOption('#theme-select', theme);

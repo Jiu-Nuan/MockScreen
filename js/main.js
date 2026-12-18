@@ -1,3 +1,4 @@
+import { editor } from '../templates/jd-baitiao/editor.js';
 /**
  * @file 主应用程序逻辑
  * @description
@@ -151,6 +152,7 @@ function drawCanvas() {
 
     const device = getDeviceById(deviceSelect.value);
     const controls = collectControls();
+    if (template.jd) Object.assign(controls, currentTemplateModule.editor?.read());
     if (template.bill) controls.merchantIconSelection = currentLoadedAssets.billAvatarKey;
     const assets = { ...currentLoadedAssets, ...getCustomIconImages() };
 
@@ -273,6 +275,12 @@ async function switchTemplate(templateName) {
         currentTemplateModule = { base: module.template, template };
         if (template.theme !== themeSelect.value) await refreshTheme();
 
+        if (template.jd)
+            currentTemplateModule.editor = editor(
+                newContainer.querySelector('.jd-editor'),
+                templateName,
+                drawCanvas,
+            );
         bindControlListeners();
         initializeBankPicker(newContainer);
         initializeStatusBarControls(drawCanvas, selectedDevice);
@@ -368,6 +376,7 @@ randomPaymentBtn.addEventListener('click', () => {
         refreshTheme();
     }
     batchControlChanges(() => {
+        if (currentTemplateModule.editor) return currentTemplateModule.editor.randomize();
         const { controls } = generate(
             { template: templateSelect.value },
             {
@@ -411,7 +420,10 @@ downloadBtn.addEventListener('click', () => {
     const fileName = `${templateSelect.value}-${deviceSelect.value}-${year}-${month}-${day}.png`;
 
     const link = document.createElement('a');
-    link.download = fileName;
+    link.download =
+        templateSelect.value === 'jd-baitiao-list'
+            ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
+            : fileName;
     link.href = canvas.toDataURL('image/png');
     link.click();
 });
