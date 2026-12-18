@@ -147,6 +147,14 @@ export async function capture(job) {
     const b = job.business;
     const list = !!b.transactions;
     if (list) {
+        display.visibleExpenseCents = b.transactions.reduce(
+            (n, t) => n + t.summaryContribution.expenseCents,
+            0,
+        );
+        display.visibleIncomeCents = b.transactions.reduce(
+            (n, t) => n + t.summaryContribution.incomeCents,
+            0,
+        );
         display.visibleTransactionCount = b.transactions.length;
         display.remainingTransactionCount = b.remaining;
         display.transactions = b.transactions.map((t) => {

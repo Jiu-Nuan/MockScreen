@@ -312,7 +312,7 @@ export function draw(ctx, config, c, a) {
             amountText(b),
             600,
             608,
-            91,
+            94,
             ink,
             { key: 'amountCents', role: amountRole(k) || 'primary_amount', value: b.amountCents },
             'center',

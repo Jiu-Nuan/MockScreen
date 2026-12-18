@@ -183,7 +183,7 @@ export function jdJob(input, cfg, ctx) {
                       v.amountCents ??
                           (release ? 0 : hold ? 9900 : repay ? int(10000, 500000) : int(1, 99999)),
                   );
-        if (release ? n !== 0 : n <= 0 || n > 999999999 || (v.amountCents != null && +v.amountCents !== n))
+        if ((release ? n !== 0 : n <= 0) || n > 999999999 || (v.amountCents != null && +v.amountCents !== n))
             throw Error('金额与事件不匹配');
         const offset = i % months;
         const m = monthShift(ref.slice(0, 7), -offset - (cross && offset === months - 1 ? 12 : 0));
@@ -209,11 +209,13 @@ export function jdJob(input, cfg, ctx) {
         if (!['mall', 'delivery'].includes(channel)) throw Error('无效渠道');
         const product =
             v.product ||
+            v.orders?.[0]?.product ||
             (hold
                 ? 'PLUS京典年卡(保你不赔)'
                 : repay
                   ? '白条主动还款'
                   : profile[0] + (r() < l.longTitleProbability ? ' 家庭组合装 独立包装 超值限量版' : ''));
+        if (v.channel != null && !['mall', 'delivery'].includes(v.channel)) throw Error('未知消费渠道');
         const id = String(v.id || v.transactionId || digits(18));
         if (!/^[\w-]+$/.test(id) || typeof product !== 'string' || !product.trim())
             throw Error('记录标识或商品无效');
@@ -226,7 +228,19 @@ export function jdJob(input, cfg, ctx) {
             summaryContribution,
             amountCents: n,
             product,
-            category: v.category || (hold ? '其他' : repay ? '白条' : profile[1]),
+            category:
+                v.category ||
+                (/耳机|充电/.test(product)
+                    ? '数码电器'
+                    : /口罩/.test(product)
+                      ? '医疗保健'
+                      : channel === 'delivery' && !hold && !repay
+                        ? '食品酒饮'
+                        : hold
+                          ? '其他'
+                          : repay
+                            ? '白条'
+                            : profile[1]),
             channel,
             quantity: integer(v.quantity ?? 1, 1, 999),
             createdAt: time,
@@ -285,6 +299,8 @@ export function jdJob(input, cfg, ctx) {
                 )
             )
                 throw Error('子订单无效');
+            t.product = orders[0].product;
+            t.quantity = orders.reduce((sum, o) => sum + o.quantity, 0);
             Object.assign(t, {
                 orders,
                 installments,
