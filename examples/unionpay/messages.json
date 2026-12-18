@@ -1,0 +1,10 @@
+{
+  "template":"unionpay-messages",
+  "device":"xiaomi-15",
+  "theme":"both",
+  "transactions":[
+    {"id":"demo-g","eventKind":"repayment","merchant":"示例信用卡还款","bank":"示例银行","tail":"0001","amount":"12.68","createdAt":"2025-07-08 15:21"},
+    {"id":"demo-h","eventKind":"credit","merchant":"星桥示例支付服务","bank":"示例银行","tail":"0001","amount":"320.00","createdAt":"2025-07-03 10:16"},
+    {"id":"demo-a","eventKind":"online","merchant":"星桥生活服务","bank":"示例银行","tail":"0001","amount":"48.20","createdAt":"2025-07-01 14:35"}
+  ]
+}

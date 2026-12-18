@@ -1,0 +1,14 @@
+{
+  "template":"unionpay-list",
+  "device":"xiaomi-15",
+  "theme":"both",
+  "referenceDate":"2025-07-01",
+  "transactions":[
+    {"id":"demo-a","eventKind":"online","merchant":"星桥生活服务","bank":"示例银行","tail":"0001","amount":"48.20","createdAt":"2025-07-01 14:35"},
+    {"id":"demo-b","eventKind":"online","merchant":"星桥生活服务","bank":"示例银行","tail":"0001","amount":"91.50","createdAt":"2025-07-01 14:28"},
+    {"id":"demo-c","eventKind":"online","merchant":"星桥生活服务","bank":"模拟银行","tail":"0002","amount":"91.50","createdAt":"2025-07-01 13:45"},
+    {"id":"demo-d","eventKind":"online","merchant":"星桥生活服务","bank":"模拟银行","tail":"0002","amount":"125.35","createdAt":"2025-07-01 13:11"},
+    {"id":"demo-e","eventKind":"online","merchant":"京东示例店铺","bank":"模拟银行","tail":"0002","amount":"1250.30","createdAt":"2025-03-21 17:24"},
+    {"id":"demo-f","eventKind":"transfer_in","merchant":"小禾","bank":"模拟银行","tail":"0002","amount":"2100.00","createdAt":"2024-09-16 11:02"}
+  ]
+}

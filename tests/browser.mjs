@@ -16,6 +16,27 @@ try {
                 document.querySelector('#template-controls-container').getAttribute('aria-busy') === 'false',
         );
         const amount = p.locator('.control[data-id="amount"]').first();
+        if (['unionpay-list', 'unionpay-messages'].includes(template)) {
+            const panel = p.locator('.feed-editor');
+            const messages = template === 'unionpay-messages';
+            await panel
+                .locator('input[type=file]')
+                .setInputFiles('examples/unionpay/' + (messages ? 'messages' : 'records') + '.json');
+            await p.waitForFunction(() =>
+                document.querySelector('.feed-editor summary')?.innerText.includes('2025-07'),
+            );
+            if (messages) {
+                await panel.getByText('添加记录', { exact: true }).click();
+                await panel.getByText('下一页', { exact: true }).click();
+                assert.match(await panel.innerText(), /本页 1 笔/);
+            } else {
+                await panel.locator('[data-id=listType]').selectOption('transfer');
+                assert.match(await panel.innerText(), /本页 1 笔/);
+            }
+            await p.selectOption('#theme-select', 'dark');
+            assert.equal(await panel.locator('output').innerText(), '');
+            continue;
+        }
         if (template === 'icbc-list') {
             const panel = p.locator('.icbc-editor');
             await panel.locator('input[type=file]').setInputFiles('examples/icbc/02.json');
