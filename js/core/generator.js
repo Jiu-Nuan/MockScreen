@@ -1,4 +1,4 @@
-import { templates, bills } from './registry.js';
+import { templates } from './registry.js';
 import { DEVICES, getDevicePreset } from '../devices.js';
 import { getRandomStatusPreset } from '../statusbar-presets.js';
 import { MERCHANT_PRESETS } from '../merchant-icons.js';
@@ -29,6 +29,11 @@ export function cents(value) {
 }
 const date = (t) => new Date(t + 28800000).toISOString().slice(0, 19).replace('T', ' ');
 function timestamp(s) {
+    if (!/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})?$/.test(s))
+        throw Error('时间格式错误 ' + s);
+    const [year, month, day] = s.slice(0, 10).split('-').map(Number);
+    if (month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate())
+        throw Error('无效日期');
     const v = String(s).replace(' ', 'T');
     const ms = Date.parse(v + (/(Z|[+-]\d\d:\d\d)$/.test(v) ? '' : '+08:00'));
     if (!Number.isFinite(ms)) throw Error('时间格式错误 ' + s);
@@ -61,6 +66,9 @@ export function generate(input = {}, cfg = {}, index = 0) {
         theme = weighted(style?.weights || { light: 1, dark: 1 }, rng('theme'));
     if (!['both', 'light', 'dark'].includes(theme)) throw Error('主题错误');
     const manual = opts.mode === 'manual';
+    if (manual && !input.template) throw Error('手动模式需要指定模板');
+    if (input.groupId != null && (typeof input.groupId !== 'string' || !input.groupId.trim()))
+        throw Error('分组编号无效');
     const fields = s.fields;
     for (const k of Object.keys(input)) {
         if (
@@ -113,7 +121,11 @@ export function generate(input = {}, cfg = {}, index = 0) {
                 ? int(disc.minCents, Math.min(amountCents - 1, disc.maxCents))
                 : 0),
     );
-    if (!Number.isSafeInteger(discountCents) || discountCents < 0 || discountCents >= amountCents)
+    if (
+        !Number.isSafeInteger(discountCents) ||
+        discountCents < 0 ||
+        !Number.isSafeInteger(amountCents + discountCents)
+    )
         throw Error('优惠金额无效');
     const method = weighted(b.paymentMethods?.weights || { wallet: 1, 'credit-card': 1, 'debit-card': 1 }, r);
     const wallet = { wechat: '零钱', alipay: '余额', unionpay: '云闪付余额' }[s.platform];
@@ -171,10 +183,21 @@ export function generate(input = {}, cfg = {}, index = 0) {
             if (typeof v !== 'string' || !v.trim()) throw Error('无效字段 ' + k);
             business[k] = k.endsWith('At') ? date(timestamp(v)) : v;
         }
+    if (!manual && !input.merchant && business.merchant && b.merchants?.includeLongNames && r() < 0.12)
+        business.merchant += '（城市中心广场旗舰店）';
+    if (id === 'alipay-details') {
+        business.clearingHouse = '网联清算有限公司';
+        business.category = '其他';
+    }
     if (input.paymentNote) business.paymentNote = input.paymentNote;
     if (business.receivedAt && business.paidAt && business.receivedAt < business.paidAt)
         throw Error('收款早于转账');
     if (business.refundedAt) {
+        if (
+            s.eventKind === 'transfer_returned' &&
+            timestamp(business.refundedAt) - timestamp(business.paidAt) < 86400000
+        )
+            throw Error('过期退还必须至少间隔一天');
         if (business.paidAt && business.refundedAt <= business.paidAt) throw Error('退款必须晚于支付');
         business.refundCents = amountCents;
         business.netCents = business.paidAt ? 0 : amountCents;
@@ -212,10 +235,13 @@ export function generate(input = {}, cfg = {}, index = 0) {
             (!input.merchant || input.merchant === preset.name ? preset.key : 'merchantMarket'),
         time: (a.refundedAt || a.receivedAt || date(base)).slice(11, 16),
         battery: int(...(status.batteryRange || [5, 100]), bar),
-        billCategoryName: '其他',
-        clearingHouse: '网联清算有限公司',
+        billCategoryName: a.category,
+        clearingHouse: a.clearingHouse,
         billManagementChoice: 'style1',
-        billServiceSelection: 'billService1',
+        billServiceSelection: pick(['style1', 'style2', 'style3']),
+        shakeBannerSelection: pick(['shakeBanner1', 'shakeBanner2', 'none']),
+        rewards: ['reward1', 'reward2', 'reward3', 'reward4'],
+        helpLinkText: '助力乡村儿童营养改善',
     };
     return {
         template: id,

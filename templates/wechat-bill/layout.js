@@ -60,7 +60,7 @@ function avatar(ctx, c, assets, kind) {
     ctx.beginPath();
     ctx.arc(603, 438, 72, 0, Math.PI * 2);
     ctx.clip();
-    const img = c.merchantIcon || assets[c.merchantIconSelection];
+    const img = c.merchantIcon || assets[c.merchantIconSelection || 'merchantCafe'];
     if (c.merchantIcon || (!c.counterparty && img)) ctx.drawImage(img, 531, 366, 144, 144);
     else if (kind === 'redpacket_received') {
         ctx.fillStyle = '#df604b';
