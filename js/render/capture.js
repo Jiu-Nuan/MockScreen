@@ -176,7 +176,7 @@ export async function capture(job) {
                 id: t.id,
                 paymentMethod: get('paymentMethod'),
                 title: get('merchant') ?? get('summary') ?? get('product'),
-                ...(template.pdd || template.douyin
+                ...(template.taobao || template.pdd || template.douyin
                     ? {
                           product: get('product'),
                           unitPrice: get('unitCents'),
@@ -239,7 +239,7 @@ export async function capture(job) {
             platform,
             theme,
             kind: list ? 'transaction_list' : 'detail',
-            ...(template.pdd || template.douyin
+            ...(template.taobao || template.pdd || template.douyin
                 ? {
                       pageIndex: job.pageIndex,
                       pageCount: job.pageCount,
@@ -261,12 +261,15 @@ export async function capture(job) {
                 ? { survey: controls.survey, pageIndex: job.pageIndex, pageCount: job.pageCount }
                 : {}),
             calibration:
-                template.jd &&
-                (['mixed', 'refund'].includes(b.listType) ||
-                    b.eventKind === 'preauth_release' ||
-                    b.eventKind === 'preauth_capture' ||
-                    (b.eventKind === 'refund' && b.expanded) ||
-                    b.ordersExpanded)
+                (template.taobao &&
+                    ((list && b.transactions.some((t) => t.kind === 'shopping')) ||
+                        (!list && theme === 'dark' && b.state === 'closed'))) ||
+                (template.jd &&
+                    (['mixed', 'refund'].includes(b.listType) ||
+                        b.eventKind === 'preauth_release' ||
+                        b.eventKind === 'preauth_capture' ||
+                        (b.eventKind === 'refund' && b.expanded) ||
+                        b.ordersExpanded))
                     ? 'derived'
                     : themes[theme],
             device,

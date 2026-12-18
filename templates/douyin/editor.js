@@ -1,8 +1,15 @@
+import { goods, options as tbAssets } from '../../js/core/taobao.js';
 import { catalog } from '../../js/core/pdd.js';
 import { generate } from '../../js/core/generator.js';
 import { products, states } from '../../js/core/douyin.js';
 
 const labels = {
+    banner: '搜索推荐',
+    branch: '分店',
+    extraAsset: '第二件商品',
+    storeState: '门店提示',
+    proof: '送达示意图',
+    installments: '分期期数',
     fundingMethod: '实际扣款渠道',
     carrier: '物流公司',
     team: '多人团',
@@ -47,6 +54,7 @@ function button(p, title, action) {
     return n;
 }
 export function orderEditor(root, template, draw) {
+    const tb = template.startsWith('taobao-');
     const pdd = template.startsWith('pdd-');
     const list = template.endsWith('-list'),
         error = el(root, 'output'),
@@ -70,6 +78,7 @@ export function orderEditor(root, template, draw) {
             ? {
                   template,
                   listType: result.business.listType,
+                  ...(tb ? { banner: result.business.banner } : {}),
                   pagination: data.pagination || 'paginate',
                   transactions: result.ledger.map(editable),
               }
@@ -124,7 +133,7 @@ export function orderEditor(root, template, draw) {
             node.type = 'checkbox';
             node.checked = val;
         } else {
-            if (typeof val === 'number') node.type = 'number';
+            if (!choices && typeof val === 'number') node.type = 'number';
             node.value = val ?? '';
         }
         node.oninput = () => {
@@ -136,7 +145,10 @@ export function orderEditor(root, template, draw) {
                       : node.value;
             if (key === 'kind') {
                 const fresh = editable(
-                    generate({ template: 'douyin-' + row.kind }, { dataset: { seed: seed() } }).business,
+                    generate(
+                        { template: (tb ? 'taobao-' : 'douyin-') + row.kind },
+                        { dataset: { seed: seed() } },
+                    ).business,
                 );
                 const id = row.id;
                 for (const k of Object.keys(row)) delete row[k];
@@ -149,7 +161,7 @@ export function orderEditor(root, template, draw) {
                 if (row.state !== 'closed') row.paymentMethod ??= '支付宝';
             }
             if (key === 'asset')
-                [row.merchant, row.product, row.spec] = (pdd ? catalog : products)[row.asset];
+                [row.merchant, row.product, row.spec] = (tb ? goods : pdd ? catalog : products)[row.asset];
             update(['state', 'asset', 'kind'].includes(key));
         };
         if (list && ['product', 'createdAt'].includes(key)) node.onchange = () => update(true);
@@ -157,7 +169,10 @@ export function orderEditor(root, template, draw) {
     function build() {
         panel.replaceChildren();
         if (list) {
-            if (!pdd) field(panel, input, 'listType', { all: '全部', ...kinds });
+            if (tb) {
+                field(panel, input, 'listType', { all: '全部', shopping: '购物', flash: '闪购' });
+                field(panel, input, 'banner');
+            } else if (!pdd) field(panel, input, 'listType', { all: '全部', ...kinds });
             field(panel, input, 'pagination', { single: '单屏', paginate: '完整分页' });
         }
         const rows = list
@@ -166,7 +181,17 @@ export function orderEditor(root, template, draw) {
         for (const row of rows) {
             const block = el(panel, list ? 'details' : 'fieldset');
             const mall = row.kind === 'mall';
-            if (pdd) {
+            if (tb) {
+                el(block, list ? 'summary' : 'legend', row.product + ' · ' + states[row.state]);
+                if (list) field(block, row, 'kind', { shopping: '购物', flash: '闪购' });
+                field(block, row, 'state', { completed: '已完成', closed: '已关闭' });
+                field(
+                    block,
+                    row,
+                    'asset',
+                    Object.fromEntries(tbAssets[row.kind].map((k) => [k, goods[k][1]])),
+                );
+            } else if (pdd) {
                 el(block, list ? 'summary' : 'legend', row.product + ' · 交易成功');
                 field(
                     block,
@@ -211,7 +236,33 @@ export function orderEditor(root, template, draw) {
             ])
                 field(block, row, k);
             field(block, row, 'paymentMethod');
-            if (pdd) {
+            if (tb) {
+                if (row.kind === 'flash') {
+                    field(block, row, 'branch');
+                    field(block, row, 'extraAsset', {
+                        '': '无',
+                        ...Object.fromEntries(tbAssets.flash.map((k) => [k, goods[k][1]])),
+                    });
+                    field(block, row, 'storeState', {
+                        '': '无',
+                        接受预订: '接受预订',
+                        超出配送范围: '超出配送范围',
+                    });
+                    if (!list) {
+                        field(block, row, 'invoice');
+                        field(block, row, 'proof');
+                    }
+                } else {
+                    field(block, row, 'installments', {
+                        1: '不分期',
+                        3: '3期',
+                        6: '6期',
+                        12: '12期',
+                        24: '24期',
+                    });
+                    if (!list) field(block, row, 'expanded');
+                }
+            } else if (pdd) {
                 for (const k of [
                     'fundingMethod',
                     'team',

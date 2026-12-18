@@ -19,7 +19,7 @@ export const products = {
 export const states = { completed: '交易完成', used: '已使用', refunded: '退款成功', closed: '交易关闭' };
 export const price = (n) => '¥' + (n / 100).toFixed(2);
 export function orderTotals(t) {
-    return { incomeCents: 0, expenseCents: t.paidCents - t.refundCents };
+    return { incomeCents: 0, expenseCents: t.eventKind === 'cancelled' ? 0 : t.paidCents - t.refundCents };
 }
 export function cardHeight(t) {
     return 470 + (t.rating ? 108 : 0) + (t.recommended ? 24 : 0);
@@ -32,6 +32,35 @@ function flag(v, fallback) {
     if (v == null) return fallback;
     if (!['true', 'false'].includes(String(v))) throw Error('开关无效');
     return String(v) === 'true';
+}
+export function orderAmounts(v, { manual, mall, r, int, cents }) {
+    const quantity = num(v.quantity ?? 1, 1, 99),
+        shippingCents = num(v.shippingCents ?? 0),
+        discountCents = num(
+            v.discountCents ??
+                (!manual && v.unitCents == null && v.amount == null && v.amountCents == null && r() < 0.35
+                    ? int(1, 300) * quantity
+                    : 0),
+        );
+    const unit = v.unitCents == null ? undefined : num(v.unitCents, 1);
+    const n = num(
+        v.amount != null
+            ? cents(v.amount)
+            : (v.amountCents ??
+                  (unit
+                      ? unit * quantity + shippingCents - discountCents
+                      : int(300, mall ? 39900 : 7900) * quantity)),
+        1,
+    );
+    const gross = n + discountCents - shippingCents;
+    if (
+        gross <= 0 ||
+        gross % quantity ||
+        (unit && unit * quantity !== gross) ||
+        (v.amountCents != null && +v.amountCents !== n)
+    )
+        throw Error('单价 × 数量 + 运费 − 优惠必须等于订单金额');
+    return { quantity, shippingCents, discountCents, gross, n };
 }
 export function douyinJob(
     input,
@@ -92,32 +121,13 @@ export function douyinJob(
                 (v.amount == null && v.amountCents == null))
         )
             throw Error('请完整填写订单');
-        const quantity = num(v.quantity ?? 1, 1, 99),
-            shippingCents = num(v.shippingCents ?? 0),
-            discountCents = num(
-                v.discountCents ??
-                    (!manual && v.unitCents == null && v.amount == null && v.amountCents == null && r() < 0.35
-                        ? int(1, 300) * quantity
-                        : 0),
-            );
-        const unit = v.unitCents == null ? undefined : num(v.unitCents, 1);
-        const n = num(
-            v.amount != null
-                ? cents(v.amount)
-                : (v.amountCents ??
-                      (unit
-                          ? unit * quantity + shippingCents - discountCents
-                          : int(300, mall ? 39900 : 7900) * quantity)),
-            1,
-        );
-        const gross = n + discountCents - shippingCents;
-        if (
-            gross <= 0 ||
-            gross % quantity ||
-            (unit && unit * quantity !== gross) ||
-            (v.amountCents != null && +v.amountCents !== n)
-        )
-            throw Error('单价 × 数量 + 运费 − 优惠必须等于订单金额');
+        const { quantity, shippingCents, discountCents, gross, n } = orderAmounts(v, {
+            manual,
+            mall,
+            r,
+            int,
+            cents,
+        });
         const refundCents = num(v.refundCents ?? (refund ? n : 0), refund ? 1 : 0, refund ? n : 0);
         const start = v.createdAt ? timestamp(v.createdAt) : base - i * 86400000 - int(0, 3600) * 1000;
         const t = {
