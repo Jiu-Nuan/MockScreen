@@ -1,0 +1,636 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "dataset",
+    "runtime",
+    "templates",
+    "appearance",
+    "devices",
+    "business",
+    "augmentation",
+    "annotations",
+    "quality",
+    "splits",
+    "output"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "count",
+        "seed",
+        "timezone",
+        "mode"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "timezone": {
+          "const": "Asia/Shanghai"
+        },
+        "mode": {
+          "enum": [
+            "manual",
+            "random",
+            "mixed"
+          ]
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workers",
+        "browser",
+        "headless",
+        "timeoutMs",
+        "maxRetries",
+        "recycleAfter"
+      ],
+      "properties": {
+        "workers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "browser": {
+          "const": "chromium"
+        },
+        "headless": {
+          "const": true
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "recycleAfter": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "templates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "theme",
+        "statusBar"
+      ],
+      "properties": {
+        "theme": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy",
+            "weights"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "light",
+                "dark",
+                "both",
+                "random",
+                "weighted"
+              ]
+            },
+            "weights": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "statusBar": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "style",
+            "foreground",
+            "randomize",
+            "batteryRange",
+            "chargingProbability"
+          ],
+          "properties": {
+            "style": {
+              "type": "string",
+              "minLength": 1
+            },
+            "foreground": {
+              "enum": [
+                "auto",
+                "light",
+                "dark"
+              ]
+            },
+            "randomize": {
+              "type": "boolean"
+            },
+            "batteryRange": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "chargingProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    },
+    "devices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "weights"
+      ],
+      "properties": {
+        "weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "business": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "amount",
+        "time",
+        "merchants",
+        "counterparties",
+        "paymentMethods",
+        "discount",
+        "refund",
+        "identifiers"
+      ],
+      "properties": {
+        "currency": {
+          "const": "CNY"
+        },
+        "amount": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "distribution",
+            "ranges"
+          ],
+          "properties": {
+            "distribution": {
+              "const": "weighted-ranges"
+            },
+            "ranges": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "minCents",
+                  "maxCents",
+                  "weight"
+                ],
+                "properties": {
+                  "minCents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "maxCents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        "time": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": "string",
+              "minLength": 1
+            },
+            "end": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "merchants": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "includeLongNames"
+          ],
+          "properties": {
+            "source": {
+              "const": "builtin"
+            },
+            "includeLongNames": {
+              "type": "boolean"
+            }
+          }
+        },
+        "counterparties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "source": {
+              "const": "builtin-synthetic"
+            }
+          }
+        },
+        "paymentMethods": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "weights"
+          ],
+          "properties": {
+            "weights": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "discount": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "probability",
+            "minCents",
+            "maxCents"
+          ],
+          "properties": {
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minCents": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "maxCents": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "refund": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "destination",
+            "minDelaySeconds",
+            "maxDelaySeconds"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "full"
+              ]
+            },
+            "destination": {
+              "const": "original"
+            },
+            "minDelaySeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "maxDelaySeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "identifiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "source": {
+              "const": "synthetic"
+            }
+          }
+        }
+      }
+    },
+    "augmentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "keepOriginal",
+        "probability",
+        "variantsPerSelectedImage",
+        "resize",
+        "jpeg",
+        "blur"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "keepOriginal": {
+          "type": "boolean"
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "variantsPerSelectedImage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "resize": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "probability",
+            "scaleRange"
+          ],
+          "properties": {
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "scaleRange": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 2
+              }
+            }
+          }
+        },
+        "jpeg": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "probability",
+            "qualityRange"
+          ],
+          "properties": {
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "qualityRange": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "blur": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "probability",
+            "sigmaRange"
+          ],
+          "properties": {
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "sigmaRange": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0.3,
+                "maximum": 9007199254740991
+              }
+            }
+          }
+        }
+      }
+    },
+    "annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business",
+        "visibleText",
+        "lineBoxes",
+        "entities",
+        "fieldLinks",
+        "ignoredRegions"
+      ],
+      "properties": {
+        "business": {
+          "const": true
+        },
+        "visibleText": {
+          "const": true
+        },
+        "lineBoxes": {
+          "const": true
+        },
+        "entities": {
+          "const": true
+        },
+        "fieldLinks": {
+          "const": true
+        },
+        "ignoredRegions": {
+          "const": true
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rejectMissingAssets",
+        "rejectMissingFonts",
+        "rejectInvalidBusiness",
+        "rejectClippedRequiredFields",
+        "rejectExactDuplicates",
+        "reportNearDuplicates"
+      ],
+      "properties": {
+        "rejectMissingAssets": {
+          "const": true
+        },
+        "rejectMissingFonts": {
+          "const": true
+        },
+        "rejectInvalidBusiness": {
+          "const": true
+        },
+        "rejectClippedRequiredFields": {
+          "const": true
+        },
+        "rejectExactDuplicates": {
+          "const": true
+        },
+        "reportNearDuplicates": {
+          "type": "boolean"
+        }
+      }
+    },
+    "splits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "train",
+        "validation",
+        "syntheticTest"
+      ],
+      "properties": {
+        "strategy": {
+          "enum": [
+            "grouped"
+          ]
+        },
+        "train": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "validation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "syntheticTest": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "format",
+        "shardSize",
+        "progressEvery",
+        "previewCount"
+      ],
+      "properties": {
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "const": "png"
+        },
+        "shardSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "progressEvery": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "previewCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

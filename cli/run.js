@@ -1,0 +1,264 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import readline from 'node:readline';
+import YAML from 'yaml';
+import Ajv from 'ajv';
+import { parse } from 'csv-parse';
+import { generate } from '../js/core/generator.js';
+import { templates } from '../js/core/registry.js';
+import { DEVICES } from '../js/devices.js';
+import { root, openPage, launch } from './browser.js';
+import { atomic, hash, json, intact, finish, save, preview } from '../dataset/store.js';
+export const example = fs.readFileSync(root + 'configs/dataset.yaml', 'utf8');
+export function usage(msg) {
+    throw Object.assign(Error(msg), { exitCode: 2 });
+}
+function merge(a, b) {
+    for (const [k, v] of Object.entries(b)) {
+        if (!Object.hasOwn(a, k)) usage('未知配置 ' + k);
+        if (v && typeof v === 'object' && !Array.isArray(v) && !['templates', 'weights'].includes(k))
+            merge(a[k], v);
+        else a[k] = v;
+    }
+    return a;
+}
+const validate = new Ajv().compile(JSON.parse(fs.readFileSync(root + 'schemas/config.json')));
+export function config(o, single) {
+    const cfg = YAML.parse(example);
+    if (o.config) merge(cfg, YAML.parse(fs.readFileSync(o.config, 'utf8')));
+    else {
+        cfg.dataset.mode = 'mixed';
+        cfg.dataset.count = 1;
+        cfg.augmentation.enabled = false;
+        cfg.runtime.workers = Math.max(
+            1,
+            Math.min(4, os.availableParallelism(), Math.floor(os.freemem() / 536870912)),
+        );
+        if (single) {
+            cfg.templates = { 'wechat-success': 1 };
+            cfg.appearance.theme.strategy = 'light';
+            cfg.devices.weights = { 'iphone-15-pro-max': 1 };
+        }
+    }
+    if (o.mode) cfg.dataset.mode = o.mode;
+    if (o.count) cfg.dataset.count = Number(o.count);
+    if (o.seed) cfg.dataset.seed = Number(o.seed);
+    if (o.workers) cfg.runtime.workers = Number(o.workers);
+    if (o.output) cfg.output.directory = o.output;
+    if (!validate(cfg)) usage(JSON.stringify(validate.errors));
+    for (const [weights, keys] of [
+        [cfg.templates, Object.keys(templates)],
+        [cfg.devices.weights, DEVICES.map((d) => d.id)],
+        [cfg.appearance.theme.weights, ['light', 'dark']],
+        [cfg.business.paymentMethods.weights, ['wallet', 'credit-card', 'debit-card']],
+    ]) {
+        if (!Object.values(weights).some((w) => w > 0) || Object.keys(weights).some((k) => !keys.includes(k)))
+            usage('配置权重错误');
+    }
+    const b = cfg.business;
+    if (
+        !(Date.parse(b.time.start) < Date.parse(b.time.end)) ||
+        b.amount.ranges.some((x) => x.minCents > x.maxCents) ||
+        b.refund.minDelaySeconds > b.refund.maxDelaySeconds ||
+        b.discount.minCents > b.discount.maxCents
+    )
+        usage('分布范围错误');
+    const { train, validation, syntheticTest } = cfg.splits;
+    if (Math.abs(train + validation + syntheticTest - 1) > 1e-9) usage('拆分比例错误');
+    return cfg;
+}
+async function* inputs(file, n) {
+    if (!file) {
+        for (let i = 0; i < n; i++) yield {};
+        return;
+    }
+    if (file.endsWith('.json')) {
+        const data = JSON.parse(fs.readFileSync(file));
+        yield* Array.isArray(data) ? data : [data];
+        return;
+    }
+    const stream = fs.createReadStream(file);
+    if (file.endsWith('.csv'))
+        yield* stream.pipe(parse({ columns: true, bom: true, skip_empty_lines: true }));
+    else for await (const l of readline.createInterface({ input: stream })) if (l.trim()) yield JSON.parse(l);
+}
+function fingerprint() {
+    const entries = {};
+    for (const f of ['js', 'templates', 'css', 'icons', 'fonts', 'cli', 'dataset', 'package-lock.json']) {
+        const files = f.endsWith('.json')
+            ? [f]
+            : fs
+                  .readdirSync(root + f, { recursive: true })
+                  .sort()
+                  .map((v) => f + '/' + v);
+        for (const file of files)
+            if (fs.statSync(root + file).isFile()) entries[file] = hash(fs.readFileSync(root + file));
+    }
+    return entries;
+}
+async function timeout(task, ms) {
+    let timer;
+    try {
+        return await Promise.race([
+            task,
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(Error('渲染超时')), ms);
+            }),
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+export async function run(o, single) {
+    const cfg = config(o, single),
+        runtime = cfg.runtime,
+        dir = path.resolve(cfg.output.directory);
+    const explicit = Object.fromEntries(
+        ['template', 'theme', 'device', 'amount', 'merchant', 'counterparty']
+            .filter((k) => o[k] !== undefined)
+            .map((k) => [k, o[k]]),
+    );
+    const limit = single ? 1 : o.input && !o.count ? Infinity : cfg.dataset.count;
+    let requested = 0,
+        expected = 0;
+    async function* jobs() {
+        let i = 0;
+        for await (const row of inputs(o.input, cfg.dataset.count)) {
+            if (i >= limit) break;
+            const job = generate({ ...row, ...explicit }, cfg, i);
+            yield { i: i++, job };
+        }
+    }
+    try {
+        for await (const { job } of jobs()) {
+            requested++;
+            expected += job.theme === 'both' ? 2 : 1;
+        }
+    } catch (e) {
+        usage(e.message);
+    }
+    if (!requested) usage('没有输入记录');
+    const dry = {
+        requested,
+        baseImages: expected,
+        maxImages:
+            expected *
+            (1 + (!single && cfg.augmentation.enabled ? cfg.augmentation.variantsPerSelectedImage : 0)),
+        dir,
+    };
+    if (o.dryRun) return dry;
+    const log = dir + '/.state/completed.jsonl',
+        completed = new Map(),
+        errors = [];
+    if (!single && fs.existsSync(dir) && fs.readdirSync(dir).length && !o.resume)
+        usage('输出目录非空，请使用新目录或 --resume');
+    if (
+        single &&
+        ['light', 'dark'].some((t) =>
+            ['png', 'json'].some((e) => fs.existsSync(dir + '/sample-' + t + '.' + e)),
+        )
+    )
+        usage('样本已存在');
+    let browser = await launch();
+    const pages = [];
+    try {
+        if (!single) {
+            const files = fingerprint();
+            const env = {
+                files,
+                version: 1,
+                node: process.version,
+                platform: process.platform,
+                chromium: browser.version(),
+                input: o.input ? hash(fs.readFileSync(o.input)) : null,
+            };
+            const signature = hash(json({ ...env, cfg: { ...cfg, runtime: null }, explicit }));
+            if (o.resume) {
+                if (JSON.parse(fs.readFileSync(dir + '/dataset.json')).signature !== signature)
+                    usage('生成配置或环境不一致');
+                for (const l of fs.readFileSync(log, 'utf8').split('\n')) {
+                    if (!l) continue;
+                    let entry;
+                    try {
+                        entry = JSON.parse(l);
+                    } catch {
+                        continue;
+                    }
+                    if (entry.rows.every((row) => intact(dir, row))) completed.set(entry.i, entry.rows);
+                }
+                fs.appendFileSync(log, '\n');
+            } else {
+                atomic(
+                    dir + '/dataset.json',
+                    json({ ...env, signature, source: 'synthetic', explicit, requested }),
+                );
+                atomic(dir + '/config.resolved.yaml', YAML.stringify(cfg));
+                atomic(log, '');
+            }
+        }
+        const resumed = completed.size;
+        const iterator = jobs();
+        let restarting;
+        async function worker(slot) {
+            let uses = 0;
+            for await (const { i, job } of iterator) {
+                if (completed.has(i)) continue;
+                for (let retry = 0; retry <= runtime.maxRetries; retry++) {
+                    try {
+                        if (!browser.isConnected()) {
+                            restarting ??= launch()
+                                .then((b) => (browser = b))
+                                .finally(() => (restarting = null));
+                            await restarting;
+                        }
+                        if (!pages[slot] || pages[slot].isClosed() || uses >= runtime.recycleAfter) {
+                            await pages[slot]?.close().catch(() => {});
+                            pages[slot] = await openPage(browser);
+                            uses = 0;
+                        }
+                        const rows = [];
+                        for (const theme of job.theme === 'both' ? ['light', 'dark'] : [job.theme]) {
+                            const data = { ...job, theme };
+                            const result = await timeout(
+                                pages[slot].evaluate(
+                                    async (j) => (await import('/js/render/capture.js')).capture(j),
+                                    data,
+                                ),
+                                runtime.timeoutMs,
+                            );
+                            rows.push(...(await save(dir, cfg, data, i, result, single)));
+                            uses++;
+                        }
+                        if (!single) fs.appendFileSync(log, json({ i, rows }));
+                        completed.set(i, rows);
+                        if (completed.size % cfg.output.progressEvery === 0)
+                            console.error(completed.size + '/' + requested);
+                        break;
+                    } catch (e) {
+                        console.error(e.message);
+                        await pages[slot]?.close().catch(() => {});
+                        pages[slot] = null;
+                        if (retry === runtime.maxRetries) errors.push({ index: i, error: e.message, retry });
+                    }
+                }
+            }
+        }
+        await Promise.all(Array.from({ length: Math.min(requested, runtime.workers) }, (_, i) => worker(i)));
+        if (single && errors.length) throw Error(errors[0].error);
+        if (single) return { dir, images: completed.get(0) };
+        const result = finish(dir, completed, errors, cfg);
+        if (result.failed || result.rejected) process.exitCode = 3;
+        preview(dir, readRows(dir), cfg.output.previewCount);
+        return { ...result, dir, resumed };
+    } finally {
+        await browser.close();
+    }
+}
+export function readRows(dir) {
+    return fs
+        .readFileSync(dir + '/manifest.jsonl', 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
+}

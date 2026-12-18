@@ -5,6 +5,7 @@ export const root = fileURLToPath(new URL('../', import.meta.url));
 export function launch() {
     const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
     return chromium.launch({
+        timeout: 120000,
         executablePath:
             process.env.MOCKSCREEN_BROWSER ||
             (!existsSync(chromium.executablePath()) && existsSync(chrome) ? chrome : undefined),

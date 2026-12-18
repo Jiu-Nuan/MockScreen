@@ -1,0 +1,50 @@
+version: 1
+dataset: {name: mockscreen-synthetic, version: 1.0.0, count: 10000, seed: 42, timezone: Asia/Shanghai, mode: random}
+runtime: {workers: 4, browser: chromium, headless: true, timeoutMs: 15000, maxRetries: 2, recycleAfter: 500}
+templates:
+  wechat-success: 16
+  wechat-details: 14
+  wechat-payment-refunded: 5
+  wechat-refund-details: 5
+  wechat-transfer-in: 8
+  wechat-transfer-returned: 4
+  wechat-redpacket-in: 6
+  wechat-merchant-transfer-in: 4
+  alipay-success: 12
+  alipay-details: 12
+  unionpay-success: 7
+  unionpay-details: 7
+appearance:
+  theme: {strategy: weighted, weights: {light: 60, dark: 40}}
+  statusBar: {style: auto, foreground: auto, randomize: true, batteryRange: [5, 100], chargingProbability: 0.18}
+devices:
+  weights: {iphone-15-pro-max: 40, xiaomi-15: 35, huawei-mate-60-pro: 25}
+business:
+  currency: CNY
+  amount:
+    distribution: weighted-ranges
+    ranges:
+      - {minCents: 1, maxCents: 99, weight: 8}
+      - {minCents: 100, maxCents: 1999, weight: 32}
+      - {minCents: 2000, maxCents: 9999, weight: 40}
+      - {minCents: 10000, maxCents: 99999, weight: 16}
+      - {minCents: 100000, maxCents: 999999, weight: 4}
+  time: {start: "2025-01-01T00:00:00+08:00", end: "2026-12-01T23:59:59+08:00"}
+  merchants: {source: builtin, includeLongNames: true}
+  counterparties: {source: builtin-synthetic}
+  paymentMethods: {weights: {wallet: 35, debit-card: 40, credit-card: 25}}
+  discount: {probability: 0.2, minCents: 1, maxCents: 500}
+  refund: {mode: full, destination: original, minDelaySeconds: 60, maxDelaySeconds: 604800}
+  identifiers: {source: synthetic}
+augmentation:
+  enabled: true
+  keepOriginal: true
+  probability: 0.35
+  variantsPerSelectedImage: 1
+  resize: {probability: 0.6, scaleRange: [0.65, 1]}
+  jpeg: {probability: 0.7, qualityRange: [65, 95]}
+  blur: {probability: 0.15, sigmaRange: [0.3, 1]}
+annotations: {business: true, visibleText: true, lineBoxes: true, entities: true, fieldLinks: true, ignoredRegions: true}
+quality: {rejectMissingAssets: true, rejectMissingFonts: true, rejectInvalidBusiness: true, rejectClippedRequiredFields: true, rejectExactDuplicates: true, reportNearDuplicates: true}
+splits: {strategy: grouped, train: 0.90, validation: 0.05, syntheticTest: 0.05}
+output: {directory: ./output, format: png, shardSize: 1000, progressEvery: 100, previewCount: 100}
