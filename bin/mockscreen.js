@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
 import fs from 'node:fs';
+import path from 'node:path';
 import { run, config, usage, readRows, example } from '../cli/run.js';
 import { launch, openPage } from '../cli/browser.js';
 import { stats, validate, preview } from '../dataset/store.js';
@@ -40,11 +41,17 @@ program
         try {
             b = await launch();
             const p = await openPage(b);
-            fs.accessSync(o.output || '.', fs.constants.W_OK);
+            let folder = path.resolve(o.output || '.');
+            while (!fs.existsSync(folder)) folder = path.dirname(folder);
+            if (!fs.statSync(folder).isDirectory()) throw Error('输出路径不是目录');
+            fs.accessSync(folder, fs.constants.W_OK);
             await p.evaluate(async (ids) => {
                 const { resources } = await import('/js/render/renderer.js');
-                for (const id of ids)
-                    await resources((await import('/templates/' + id + '/main.js')).template);
+                const { themed } = await import('/js/themes/index.js');
+                for (const id of ids) {
+                    const { template } = await import('/templates/' + id + '/main.js');
+                    for (const theme of ['light', 'dark']) await resources(themed(template, id, theme));
+                }
             }, Object.keys(templates));
             if (parseInt(process.versions.node) < 22) process.exitCode = 3;
             print({ node: process.version, chromium: b.version(), fonts: true, resources: true });
@@ -65,6 +72,9 @@ for (const name of ['generate', 'batch']) {
         'amount',
         'merchant',
         'counterparty',
+        'payment-method',
+        'discount-cents',
+        'group-id',
         'input',
         'mode',
         'output',

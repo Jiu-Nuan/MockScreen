@@ -15,7 +15,7 @@ export async function openPage(browser, web = false) {
     const page = await browser.newPage({ timezoneId: 'Asia/Shanghai', locale: 'zh-CN' });
     await page.route('**/*', (route) => {
         const { origin, pathname } = new URL(route.request().url());
-        if (origin !== 'http://mockscreen.local') return route.abort();
+        if (origin !== 'http://127.0.0.1') return route.abort();
         if (pathname === '/' && !web)
             return route.fulfill({
                 contentType: 'text/html',
@@ -26,9 +26,14 @@ export async function openPage(browser, web = false) {
             return route.abort();
         return route.fulfill({ path: root + file });
     });
-    await page.goto('http://mockscreen.local/');
-    await page.evaluate(async () => {
-        for (const f of document.fonts) await f.load();
-    });
-    return page;
+    try {
+        await page.goto('http://127.0.0.1/', { timeout: 120000 });
+        await page.evaluate(async () => {
+            for (const f of document.fonts) await f.load();
+        });
+        return page;
+    } catch (e) {
+        await page.close().catch(() => {});
+        throw e;
+    }
 }

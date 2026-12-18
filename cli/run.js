@@ -5,6 +5,8 @@ import readline from 'node:readline';
 import YAML from 'yaml';
 import Ajv from 'ajv';
 import { parse } from 'csv-parse';
+import { createHash } from 'node:crypto';
+import { STATUS_BAR_STYLES } from '../js/statusbar.js';
 import { generate } from '../js/core/generator.js';
 import { templates } from '../js/core/registry.js';
 import { DEVICES } from '../js/devices.js';
@@ -26,8 +28,13 @@ function merge(a, b) {
 const validate = new Ajv().compile(JSON.parse(fs.readFileSync(root + 'schemas/config.json')));
 export function config(o, single) {
     const cfg = YAML.parse(example);
-    if (o.config) merge(cfg, YAML.parse(fs.readFileSync(o.config, 'utf8')));
-    else {
+    if (o.config) {
+        try {
+            merge(cfg, YAML.parse(fs.readFileSync(o.config, 'utf8')));
+        } catch (error) {
+            usage(error.message);
+        }
+    } else {
         cfg.dataset.mode = 'mixed';
         cfg.dataset.count = 1;
         cfg.augmentation.enabled = false;
@@ -57,6 +64,15 @@ export function config(o, single) {
             usage('配置权重错误');
     }
     const b = cfg.business;
+    if (!STATUS_BAR_STYLES.some((s) => s.id === cfg.appearance.statusBar.style)) usage('未知状态栏样式');
+    const { resize, blur, jpeg } = cfg.augmentation;
+    for (const [a, z] of [
+        cfg.appearance.statusBar.batteryRange,
+        resize.scaleRange,
+        blur.sigmaRange,
+        jpeg.qualityRange,
+    ])
+        if (a > z) usage('区间上下限错误');
     if (
         !(Date.parse(b.time.start) < Date.parse(b.time.end)) ||
         b.amount.ranges.some((x) => x.minCents > x.maxCents) ||
@@ -78,14 +94,33 @@ async function* inputs(file, n) {
         yield* Array.isArray(data) ? data : [data];
         return;
     }
+    if (!/\.(jsonl|csv)$/.test(file)) usage('输入仅支持 JSON、JSONL 或 CSV');
     const stream = fs.createReadStream(file);
-    if (file.endsWith('.csv'))
-        yield* stream.pipe(parse({ columns: true, bom: true, skip_empty_lines: true }));
-    else for await (const l of readline.createInterface({ input: stream })) if (l.trim()) yield JSON.parse(l);
+    if (file.endsWith('.csv')) {
+        for await (const row of stream.pipe(parse({ columns: true, bom: true, skip_empty_lines: true })))
+            yield Object.fromEntries(Object.entries(row).filter(([, v]) => v !== ''));
+    } else
+        for await (const l of readline.createInterface({ input: stream })) if (l.trim()) yield JSON.parse(l);
+}
+async function inputHash(file) {
+    const digest = createHash('sha256');
+    for await (const bytes of fs.createReadStream(file)) digest.update(bytes);
+    return digest.digest('hex');
 }
 function fingerprint() {
     const entries = {};
-    for (const f of ['js', 'templates', 'css', 'icons', 'fonts', 'cli', 'dataset', 'package-lock.json']) {
+    for (const f of [
+        'js',
+        'templates',
+        'css',
+        'icons',
+        'fonts',
+        'cli',
+        'dataset',
+        'bin',
+        'schemas',
+        'package-lock.json',
+    ]) {
         const files = f.endsWith('.json')
             ? [f]
             : fs
@@ -115,7 +150,17 @@ export async function run(o, single) {
         runtime = cfg.runtime,
         dir = path.resolve(cfg.output.directory);
     const explicit = Object.fromEntries(
-        ['template', 'theme', 'device', 'amount', 'merchant', 'counterparty']
+        [
+            'template',
+            'theme',
+            'device',
+            'amount',
+            'merchant',
+            'counterparty',
+            'paymentMethod',
+            'discountCents',
+            'groupId',
+        ]
             .filter((k) => o[k] !== undefined)
             .map((k) => [k, o[k]]),
     );
@@ -126,7 +171,15 @@ export async function run(o, single) {
         let i = 0;
         for await (const row of inputs(o.input, cfg.dataset.count)) {
             if (i >= limit) break;
-            const job = generate({ ...row, ...explicit }, cfg, i);
+            if (!row || typeof row !== 'object' || Array.isArray(row)) usage('输入记录必须是对象');
+            const values = { ...row, ...explicit };
+            if (explicit.amount !== undefined) delete values.amountCents;
+            const job = generate(values, cfg, i);
+            if (o.input && !values.groupId && !values.transactionId) {
+                const { device, theme, ...source } = row;
+                job.groupId =
+                    'input-' + hash(JSON.stringify(source, Object.keys(source).sort())).slice(0, 24);
+            }
             yield { i: i++, job };
         }
     }
@@ -171,7 +224,7 @@ export async function run(o, single) {
                 node: process.version,
                 platform: process.platform,
                 chromium: browser.version(),
-                input: o.input ? hash(fs.readFileSync(o.input)) : null,
+                input: o.input ? await inputHash(o.input) : null,
             };
             const signature = hash(json({ ...env, cfg: { ...cfg, runtime: null }, explicit }));
             if (o.resume) {
@@ -198,6 +251,7 @@ export async function run(o, single) {
             }
         }
         const resumed = completed.size;
+        const retries = [];
         const iterator = jobs();
         let restarting;
         async function worker(slot) {
@@ -236,7 +290,8 @@ export async function run(o, single) {
                             console.error(completed.size + '/' + requested);
                         break;
                     } catch (e) {
-                        console.error(e.message);
+                        console.error('样本', i, '重试', retry, e.message);
+                        retries.push({ index: i, retry, error: e.message });
                         await pages[slot]?.close().catch(() => {});
                         pages[slot] = null;
                         if (retry === runtime.maxRetries) errors.push({ index: i, error: e.message, retry });
@@ -248,6 +303,7 @@ export async function run(o, single) {
         if (single && errors.length) throw Error(errors[0].error);
         if (single) return { dir, images: completed.get(0) };
         const result = finish(dir, completed, errors, cfg);
+        atomic(dir + '/reports/retries.jsonl', retries.map(json).join(''));
         if (result.failed || result.rejected) process.exitCode = 3;
         preview(dir, readRows(dir), cfg.output.previewCount);
         return { ...result, dir, resumed };
