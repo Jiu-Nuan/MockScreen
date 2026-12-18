@@ -1,3 +1,4 @@
+import { jdJob } from './jd.js';
 import { templates } from './registry.js';
 import { DEVICES, getDevicePreset } from '../devices.js';
 import { getRandomStatusPreset } from '../statusbar-presets.js';
@@ -65,6 +66,29 @@ export function generate(input = {}, cfg = {}, index = 0) {
     if (['random', 'weighted'].includes(theme))
         theme = weighted(style?.weights || { light: 1, dark: 1 }, rng('theme'));
     if (!['both', 'light', 'dark'].includes(theme)) throw Error('主题错误');
+    const status = cfg.appearance?.statusBar || {},
+        styleId = status.style || 'auto';
+    const icons =
+        status.randomize === false
+            ? getDevicePreset(model, styleId)
+            : getRandomStatusPreset(model, styleId, bar);
+    if (s.platform === 'jd-baitiao')
+        return jdJob(input, cfg, {
+            seed,
+            device,
+            theme,
+            id,
+            r,
+            bar,
+            weighted,
+            digits,
+            int,
+            cents,
+            timestamp,
+            icons,
+            styleId,
+            status,
+        });
     const manual = opts.mode === 'manual';
     if (manual && !input.template) throw Error('手动模式需要指定模板');
     if (input.groupId != null && (typeof input.groupId !== 'string' || !input.groupId.trim()))
@@ -204,12 +228,6 @@ export function generate(input = {}, cfg = {}, index = 0) {
     }
     if (['redpacket_received', 'transfer_in', 'merchant_transfer_in'].includes(s.eventKind))
         business.destination = '零钱';
-    const status = cfg.appearance?.statusBar || {},
-        styleId = status.style || 'auto';
-    const icons =
-        status.randomize === false
-            ? getDevicePreset(model, styleId)
-            : getRandomStatusPreset(model, styleId, bar);
     const a = business;
     const controls = {
         ...a,

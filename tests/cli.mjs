@@ -17,7 +17,7 @@ try {
     const dry = cli('batch', '--input', 'examples/transfers.csv', '--dry-run', '--output', root + '/dry');
     assert.equal(dry.baseImages, 3);
     assert.ok(!fs.existsSync(root + '/dry'));
-    assert.equal(cli('list', 'templates').length, 12);
+    assert.equal(cli('list', 'templates').length, 17);
     const base = ['batch', '--config', 'configs/dataset.yaml', '--count', '12', '--seed', '99'];
     const dirs = [root + '/serial', root + '/parallel'];
     for (const [i, dir] of dirs.entries()) {
