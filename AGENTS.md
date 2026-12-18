@@ -2,12 +2,12 @@
 
 ## Project Structure
 
-MockScreen is a static web app for creating mock payment screenshots. Start with `index.html` for the page layout, `css/style.css` for shared styles, and `js/main.js` for application setup.
+MockScreen is a static payment screenshot editor. Start with `index.html`, `css/style.css`, and `js/main.js`.
 
-- Use the registry platform names in paths: `wechat`, `alipay`, `unionpay`, `jd-baitiao`, `icbc`, `douyin`, `pdd`, and `taobao`. Keep cross-app material at a directory root, such as `configs/dataset.yaml`, `docs/cli.md`, `docs/dataset.md`, and `templates/_shared/`.
-- Put app-specific material under its app: dataset presets in `configs/<app>/`, guides in `docs/<app>/README.md`, samples in `examples/<app>/<screen>/`, and screens in `templates/<app>/<screen>/main.js`. App-only shared code belongs in `templates/<app>/_shared/`; theme variants stay beside their screen, for example `templates/wechat/success/night/`.
-- Keep template IDs as `<app>-<screen>`. `js/core/registry.js` owns platform prefixes and resolves screen paths through `templatePath()` and `loadTemplate()`; do not add flat `templates/<template-id>/` directories.
-- Keep device definitions in `js/devices.js`, status bar rendering in `js/statusbar.js`, and icon selection rules in `js/statusbar-presets.js`. Store shared images in `icons/` and typefaces in `fonts/`. Keep automated checks in `tests/`.
+- Use registry platform names: `wechat`, `alipay`, `unionpay`, `jd-baitiao`, `icbc`, `douyin`, `pdd`, and `taobao`. Keep cross-app defaults at roots such as `configs/dataset.yaml`, `docs/cli.md`, `docs/dataset.md`, and `templates/_shared/`.
+- Each app owns `configs/<app>/`, `docs/<app>/README.md`, `examples/<app>/<screen>/`, `templates/<app>/<screen>/`, and `js/apps/<app>/`. App JS keeps `registry.js`, generation code, and optional `serial`, `theme`, `random`, `capture`, `dataset`, `config`, or `template` hooks; app editors/assets stay under `templates/<app>/_shared/`.
+- Put app-agnostic JavaScript in `js/core/`: registry composition, generator orchestration, payment flow, order/money/serial helpers, grouping, and pagination. Shared modules must not branch on app names or template IDs. Generic form behavior lives in `templates/_shared/form-editor.js`; templates export `template`, `createEditor`, and `randomize` as needed.
+- Keep template IDs as `<app>-<screen>`. `js/core/registry.js` composes app registries and resolves screens through `templatePath()` and `loadTemplate()`; do not add flat `templates/<template-id>/` directories. Keep device/status-bar/icon infrastructure in `js/` and shared images or fonts in `icons/` and `fonts/`.
 
 ## Local Development and Deployment
 

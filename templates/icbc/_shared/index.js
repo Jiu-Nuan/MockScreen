@@ -1,4 +1,5 @@
 import { draw, backdrop } from './draw.js';
+export { createEditor } from './editor.js';
 export const template = {
     icbc: true,
     assets: {},

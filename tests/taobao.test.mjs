@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
-import { cardHeight, taobaoPrice } from '../js/core/taobao.js';
+import { cardHeight, taobaoPrice } from '../js/apps/taobao/business.js';
 const fixture = exampleFor('taobao');
 test('购物和闪购双主题复用订单；列表与详情共享标识和金额', () => {
     for (let i = 1; i <= 9; i++) {

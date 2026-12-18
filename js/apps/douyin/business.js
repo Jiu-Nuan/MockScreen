@@ -1,12 +1,6 @@
-// 相同模拟订单在列表、详情和弹层使用同一组虚构编号。
-export function serial(key, length) {
-    let n = 2166136261;
-    for (const ch of key) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
-    return Array.from({ length }, () => {
-        n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
-        return n % 10;
-    }).join('');
-}
+import { orderAmounts, orderTotals } from '../../core/order.js';
+import { serial } from '../../core/serial.js';
+
 export const products = {
     coat: ['云杉衣社', '冬季加厚连帽棉服 宽松短款', '灰色 / XL'],
     shoe: ['飞驰运动旗舰店', '轻盈复古校园运动鞋 日常休闲款', '白色 / 41码'],
@@ -17,10 +11,6 @@ export const products = {
     fries: ['小满汉堡等多店通用', '【免配送费】分享薯条组合套餐', '默认'],
 };
 export const states = { completed: '交易完成', used: '已使用', refunded: '退款成功', closed: '交易关闭' };
-export const price = (n) => '¥' + (n / 100).toFixed(2);
-export function orderTotals(t) {
-    return { incomeCents: 0, expenseCents: t.eventKind === 'cancelled' ? 0 : t.paidCents - t.refundCents };
-}
 export function cardHeight(t) {
     return 470 + (t.rating ? 108 : 0) + (t.recommended ? 24 : 0);
 }
@@ -32,35 +22,6 @@ function flag(v, fallback) {
     if (v == null) return fallback;
     if (!['true', 'false'].includes(String(v))) throw Error('开关无效');
     return String(v) === 'true';
-}
-export function orderAmounts(v, { manual, mall, r, int, cents }) {
-    const quantity = num(v.quantity ?? 1, 1, 99),
-        shippingCents = num(v.shippingCents ?? 0),
-        discountCents = num(
-            v.discountCents ??
-                (!manual && v.unitCents == null && v.amount == null && v.amountCents == null && r() < 0.35
-                    ? int(1, 300) * quantity
-                    : 0),
-        );
-    const unit = v.unitCents == null ? undefined : num(v.unitCents, 1);
-    const n = num(
-        v.amount != null
-            ? cents(v.amount)
-            : (v.amountCents ??
-                  (unit
-                      ? unit * quantity + shippingCents - discountCents
-                      : int(300, mall ? 39900 : 7900) * quantity)),
-        1,
-    );
-    const gross = n + discountCents - shippingCents;
-    if (
-        gross <= 0 ||
-        gross % quantity ||
-        (unit && unit * quantity !== gross) ||
-        (v.amountCents != null && +v.amountCents !== n)
-    )
-        throw Error('单价 × 数量 + 运费 − 优惠必须等于订单金额');
-    return { quantity, shippingCents, discountCents, gross, n };
 }
 export function douyinJob(
     input,

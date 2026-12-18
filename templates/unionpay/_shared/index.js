@@ -1,4 +1,5 @@
 import { draw } from './draw.js';
+export { createEditor } from './editor.js';
 export function feed(messages) {
     return {
         feed: true,

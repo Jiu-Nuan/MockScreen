@@ -7,7 +7,8 @@
  */
 
 import { drawWrappedText } from '../../../js/utils.js';
-import { createAlipayTradeNo, createAlipayMerchantOrderNo, toDate } from '../../../js/serial.js';
+import { toDate } from '../../../js/core/serial.js';
+import { createAlipayTradeNo, createAlipayMerchantOrderNo } from '../../../js/apps/alipay/serial.js';
 import { MERCHANT_ASSETS, merchantOptionsHTML } from '../../../js/merchant-icons.js';
 
 /**
@@ -90,6 +91,8 @@ export function initialize(drawCanvas) {
 export const template = {
     // [升级] 模板主题，用于主应用加载 'nighi' 风格的通用图标。
     theme: 'night',
+    darkAssets: true,
+    darkContext: true,
     
     // [升级] 模板专属资源。移除了所有状态栏图标。
     assets: {
@@ -341,3 +344,4 @@ export const template = {
         ctx.fillText(controls.billCategoryName, bm.categoryRightX, bm.categoryY, undefined, 'category');
     }
 };
+export { randomize } from '../../../js/apps/alipay/random.js';

@@ -1,5 +1,6 @@
 import { generate } from '../../../js/core/generator.js';
-import { modes, events, money } from '../../../js/core/jd.js';
+import { modes, events } from '../../../js/apps/jd-baitiao/business.js';
+import { money } from '../../../js/core/money.js';
 const labels = {
     merchant: '商户名称',
     amount: '金额（元）',

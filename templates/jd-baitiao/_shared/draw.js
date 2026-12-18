@@ -1,4 +1,5 @@
-import { amountText, amountRole, money } from '../../../js/core/jd.js';
+import { amountRole } from '../../../js/apps/jd-baitiao/business.js';
+import { amountText, money } from '../../../js/core/money.js';
 export const assets = { jd: 'icons/domestic/jd.jpg' };
 for (const key of ['plus', 'delivery', 'repay', 'dog', 'member', 'meal', 'headphones', 'mask'])
     assets[key] = 'templates/jd-baitiao/_shared/icons/' + key + '.png';

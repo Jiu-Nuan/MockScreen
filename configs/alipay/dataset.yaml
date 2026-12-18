@@ -1,0 +1,9 @@
+version: 1
+dataset: {name: alipay-payments, count: 1000, seed: 42, mode: random}
+templates: {alipay-success: 50, alipay-details: 50}
+devices:
+  weights: {xiaomi-15: 40, huawei-mate-60-pro: 20, iphone-15-pro-max: 40}
+appearance:
+  theme: {strategy: weighted, weights: {light: 60, dark: 40}}
+augmentation: {enabled: true, probability: 0.25}
+output: {directory: ./output/alipay}

@@ -18,10 +18,10 @@ reports 目录提供质量统计、错误、重复记录和 HTML 框选预览。
 
 ## 扩展模板
 
-1. 在 js/core/registry.js 注册模板 ID、业务类型、方向、状态、字段与双主题校准状态。在 index.html 增加一个选项。
-2. 添加 `templates/<app>/<screen>/main.js`，目录中的 app 使用注册表平台名，页面路径由 `templatePath()` 解析。应用内共用代码放 `templates/<app>/_shared/`，跨应用共用代码放 `templates/_shared/`。微信账单复用 makeBill 和共享布局。独立页面导出 template，包含 config、assets、getControlsHTML、draw。控件使用 data-id，状态栏单独提供 data-statusbar-controls 与图标占位符。
-3. 使用 config.palette 选择颜色。资产相对站点根目录定位。状态栏前景与主题分开。可在 js/themes/index.js 覆盖品牌背景和字体。
-4. 通过共享生成器注入业务参数和随机源。绘制业务文字时向 ctx.fillText 追加第五个参数作为字段名。用 null 明确装饰文本。每个换行片段单独绘制，并检查日期、金额正负号和可见范围。
+1. 在 `js/apps/<app>/registry.js` 注册模板 ID、业务类型、方向、状态、字段与双主题校准状态，并在该 app 的 `index.js` 提供生成器。页面选择项由注册表动态生成，不需要修改 `index.html`。
+2. 添加 `templates/<app>/<screen>/main.js`，目录中的 app 使用注册表平台名，页面路径由 `templatePath()` 解析。应用内共用代码、编辑器、随机化和资产放 `templates/<app>/_shared/`；跨应用表单内核放 `templates/_shared/`。独立页面导出 template，包含 config、assets、getControlsHTML、draw；可编辑页面另导出 createEditor，需要 Web 随机化的页面导出 randomize。
+3. 使用 config.palette 选择颜色。资产相对站点根目录定位。状态栏前景与主题分开。应用专属主题特例放在 `js/apps/<app>/theme.js`，通过基模板与注册表钩子调用。
+4. 应用业务生成和 `business.js`/`generator.js` 放在 `js/apps/<app>/`，只在 `js/core/` 放跨应用流程与金额、订单、分页、分组等基础能力。采集附加字段、数据集校验和专属配置通过 app 的 `capture.js`、`dataset.js`、`config.js` 钩子提供。绘制业务文字时向 ctx.fillText 追加第五个参数作为字段名。用 null 明确装饰文本。每个换行片段单独绘制，并检查日期、金额正负号和可见范围。
 5. 使用 node --test、node tests/browser.mjs 检查静态资源、业务逻辑、Web 控件和 CLI 渲染。对两种主题执行设备截图对照。私有截图、原始交易编号及可识别头像不得作为测试夹具提交。
 
 ## 验收命令
@@ -36,6 +36,8 @@ node tests/audit.mjs ./output
 浏览器测试覆盖 58 种模板和主题组合，另将转账页相同输入的 Web PNG 与 CLI PNG 做逐字节对比。CLI 集成测试在临时目录检查 1 和 4 个并发任务、损坏文件恢复、部分完成日志和外部输入。最后一条从已生成的数据集中对每种组合抽取 20 张原始图，检查字段完整性与编号换行，更新 reports/preview.html。每种组合少于 20 张时该项会失败。
 
 京东白条列表使用 v2 和逐行金额关联。详情仍兼容 v1，预授权解冻允许零金额。详见[多笔交易与月份汇总](./jd-baitiao/README.md)。原有单笔模板的并发恢复回归可用 `node tests/cli.mjs --legacy` 单独运行。
+
+[微信支付与账单](./wechat/README.md)和[支付宝支付与账单](./alipay/README.md)分别说明各平台的页面、单号和批量配置。
 
 [工行模板](./icbc/README.md)区分账户余额与统计收支。工行列表不显示月汇总数字，按日共享日期标签。
 

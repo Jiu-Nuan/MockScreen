@@ -214,3 +214,4 @@ export const template = {
         });
     }
 };
+export { randomize } from '../../../js/apps/alipay/random.js';

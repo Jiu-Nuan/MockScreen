@@ -1,7 +1,7 @@
 import { themed } from '../themes/index.js';
 import { resources, render } from './renderer.js';
 import { getDeviceById } from '../devices.js';
-import { templates, loadTemplate } from '../core/registry.js';
+import { apps, templates, loadTemplate } from '../core/registry.js';
 // 行框使用实际字形度量，先处理 maxWidth 压缩，再转换到物理像素。
 function record(ctx, job, assets, height, result) {
     const { width, height: H } = ctx.canvas;
@@ -145,19 +145,9 @@ export async function capture(job) {
             .join('\n');
     if (template.bill) display.title = annotations.lines[0]?.text;
     const b = job.business;
-    if (['transfer_in', 'redpacket_received'].includes(b.eventKind) && display.status) {
-        const method = b.destination;
-        const [id] = annotations.fieldLinks.status;
-        annotations.fieldLinks.paymentMethod = [id];
-        display.paymentMethod = method;
-        annotations.entities.push({
-            type: 'PAYMENT_METHOD',
-            lineId: id,
-            start: 3,
-            end: 3 + [...method].length,
-            text: method,
-        });
-    }
+    const { platform, themes } = templates[id];
+    const app = apps[platform],
+        captureApp = app?.capture || {};
     const list = !!b.transactions;
     if (list) {
         display.visibleExpenseCents = b.transactions.reduce(
@@ -176,24 +166,7 @@ export async function capture(job) {
                 id: t.id,
                 paymentMethod: get('paymentMethod'),
                 title: get('merchant') ?? get('summary') ?? get('product'),
-                ...(template.taobao || template.pdd || template.douyin
-                    ? {
-                          product: get('product'),
-                          unitPrice: get('unitCents'),
-                          spec: get('spec'),
-                          usedAt: get('usedAt'),
-                          validUntil: get('validUntil'),
-                      }
-                    : {}),
-                ...(template.feed ? { account: get('account') } : {}),
-                ...(template.icbc
-                    ? {
-                          balance: get('balanceCents'),
-                          card: get('card'),
-                          venue: get('venue') ?? get('counterparty'),
-                          excluded: get('excluded'),
-                      }
-                    : {}),
+                ...(captureApp.transaction?.(t, get) || {}),
                 amount: get('amountCents'),
                 category: get('category'),
                 createdAt: get('createdAt'),
@@ -201,35 +174,24 @@ export async function capture(job) {
                 status: get('status') || get('billMonth'),
             };
         });
-        display.months = b.months.map((m) => ({
-            month: m.month,
-            ...(template.icbc || (template.feed && !b.messages)
-                ? { title: display['months.' + m.month + '.month'] }
-                : {}),
-            expense: display['months.' + m.month + '.expenseCents'],
-            income: display['months.' + m.month + '.incomeCents'],
-        }));
-        // 同日只绘制一次日期，后续交易引用原行，不重复制造 OCR 文本。
-        if (template.feed && !b.messages) {
-            for (const [i, row] of annotations.rows.entries()) {
-                const date = b.transactions[i].createdAt.slice(0, 10);
-                row.dateLineIds = annotations.fieldLinks['days.' + date];
-            }
-        }
-        if (template.icbc) {
-            let dateLineIds;
-            for (const [i, row] of annotations.rows.entries()) {
-                const lines = annotations.lines.filter((l) => l.transactionId === row.transactionId);
-                const day = lines.filter((l) => ['day', 'weekday'].includes(l.role));
-                if (day.length) dateLineIds = day.map((l) => l.id);
-                row.dateLineIds = dateLineIds;
-                display.transactions[i].createdAt = lines.find((l) => l.role === 'transaction_time').text;
-            }
-        }
+        display.months = b.months.map((m) => {
+            const get = (k) => display['months.' + m.month + '.' + k];
+            return {
+                month: m.month,
+                ...(captureApp.month?.(m, b, get) || {}),
+                expense: get('expenseCents'),
+                income: get('incomeCents'),
+            };
+        });
+        captureApp.after?.({ b, display, annotations, template, id, theme });
         for (const key of Object.keys(display)) if (key.includes('.')) delete display[key];
+    } else {
+        captureApp.after?.({ b, display, annotations, template, id, theme });
     }
     if (!list && !display.amount) throw Error('缺少主金额 ' + id);
-    const { platform, themes } = templates[id];
+    const extraPage = captureApp.page?.({ b, controls, job, list, id, template }) || {};
+    const calibration =
+        captureApp.calibration?.({ b, job, list, theme, themes, id, template, controls }) || themes[theme];
     return {
         png: canvas.toDataURL().split(',')[1],
         annotations,
@@ -239,39 +201,8 @@ export async function capture(job) {
             platform,
             theme,
             kind: list ? 'transaction_list' : 'detail',
-            ...(template.taobao || template.pdd || template.douyin
-                ? {
-                      pageIndex: job.pageIndex,
-                      pageCount: job.pageCount,
-                      view: list ? 'orders' : b.kind,
-                      sheet: b.sheet,
-                  }
-                : {}),
-            ...(template.feed
-                ? {
-                      pageIndex: job.pageIndex,
-                      pageCount: job.pageCount,
-                      view: b.messages ? 'messages' : 'records',
-                  }
-                : {}),
-            ...(template.icbc
-                ? { pageIndex: job.pageIndex, pageCount: job.pageCount, headerStyle: b.headerStyle }
-                : {}),
-            ...(template.jd
-                ? { survey: controls.survey, pageIndex: job.pageIndex, pageCount: job.pageCount }
-                : {}),
-            calibration:
-                (template.taobao &&
-                    ((list && b.transactions.some((t) => t.kind === 'shopping')) ||
-                        (!list && theme === 'dark' && b.state === 'closed'))) ||
-                (template.jd &&
-                    (['mixed', 'refund'].includes(b.listType) ||
-                        b.eventKind === 'preauth_release' ||
-                        b.eventKind === 'preauth_capture' ||
-                        (b.eventKind === 'refund' && b.expanded) ||
-                        b.ordersExpanded))
-                    ? 'derived'
-                    : themes[theme],
+            ...extraPage,
+            calibration,
             device,
             width: canvas.width,
             height: canvas.height,

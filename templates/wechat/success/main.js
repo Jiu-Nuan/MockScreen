@@ -207,3 +207,4 @@ export const template = {
         }
     }
 };
+export { randomize } from '../../../js/apps/wechat/random.js';

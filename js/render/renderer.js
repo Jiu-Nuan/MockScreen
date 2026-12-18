@@ -27,7 +27,7 @@ export async function resources(template, override) {
                 let img = await cache.get(path);
                 if (
                     template.theme === 'dark' &&
-                    ['alipay-details', 'wechat-details'].includes(template.id) &&
+                    template.darkAssets &&
                     /^(bg|billManagement|billService|reward)/.test(key)
                 )
                     img = darkAsset(img);
@@ -41,17 +41,8 @@ export function render(canvas, template, device, controls, assets, status, recor
     canvas.width = device.width;
     canvas.height = device.height;
     const ctx = canvas.getContext('2d');
-    const dark =
-        template.theme === 'dark' &&
-        !template.taobao &&
-        !template.pdd &&
-        !template.douyin &&
-        !template.feed &&
-        !template.icbc &&
-        !template.jd &&
-        !template.bill &&
-        template.id !== 'wechat-success';
-    const paint = dark && template.id !== 'alipay-success' ? darkContext(ctx) : ctx;
+    const dark = template.theme === 'dark' && template.darkContext;
+    const paint = dark ? darkContext(ctx) : ctx;
     if (assets.bg) ctx.drawImage(assets.bg, 0, 0, canvas.width, canvas.height);
     else if (config.night) template.nightBackdrop(ctx, canvas.width, canvas.height);
     else if (template.drawBackdrop && !dark)

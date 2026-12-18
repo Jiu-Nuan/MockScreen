@@ -7,7 +7,8 @@
  * 模板原有的日期单号联动、商户头像选择等功能均已保留。
  */
 
-import { createWechatTransactionId, createWechatMerchantId, toDate } from '../../../js/serial.js';
+import { toDate } from '../../../js/core/serial.js';
+import { createWechatTransactionId, createWechatMerchantId } from '../../../js/apps/wechat/serial.js';
 import { MERCHANT_ASSETS, merchantOptionsHTML } from '../../../js/merchant-icons.js';
 
 export function initialize(drawCanvas) {
@@ -60,6 +61,8 @@ export function initialize(drawCanvas) {
 export const template = {
     // 模板主题，用于主应用加载 'nighi' 风格的通用图标。
     theme: 'night',
+    darkAssets: true,
+    darkContext: true,
     
     // 模板专属资源。移除了所有状态栏图标，因为它们现在由主应用全局管理。
     assets: {
@@ -281,3 +284,4 @@ export const template = {
         }
     }
 };
+export { randomize } from '../../../js/apps/wechat/random.js';

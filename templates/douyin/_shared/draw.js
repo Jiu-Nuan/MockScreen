@@ -1,4 +1,5 @@
-import { price, cardHeight } from '../../../js/core/douyin.js';
+import { cardHeight } from '../../../js/apps/douyin/business.js';
+import { price } from '../../../js/core/order.js';
 export function draw(ctx, config, c) {
     const b = c.data;
     if (!b) return;

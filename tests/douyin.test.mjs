@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
-import { cardHeight } from '../js/core/douyin.js';
+import { cardHeight } from '../js/apps/douyin/business.js';
 const sample = exampleFor('douyin');
 test('关闭订单有应付金额，但没有实付和现金支出', () => {
     const t = generate(sample(2)).business;

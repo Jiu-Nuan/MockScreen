@@ -1,0 +1,17 @@
+version: 1
+dataset: {name: wechat-payments, count: 1000, seed: 42, mode: random}
+templates:
+  wechat-success: 12
+  wechat-details: 12
+  wechat-redpacket-in: 10
+  wechat-transfer-in: 12
+  wechat-transfer-returned: 8
+  wechat-merchant-transfer-in: 8
+  wechat-refund-details: 10
+  wechat-payment-refunded: 10
+devices:
+  weights: {xiaomi-15: 45, huawei-mate-60-pro: 20, iphone-15-pro-max: 35}
+appearance:
+  theme: {strategy: weighted, weights: {light: 65, dark: 35}}
+augmentation: {enabled: true, probability: 0.25}
+output: {directory: ./output/wechat}

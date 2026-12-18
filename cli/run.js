@@ -7,9 +7,9 @@ import Ajv from 'ajv';
 import { parse } from 'csv-parse';
 import { createHash } from 'node:crypto';
 import { STATUS_BAR_STYLES } from '../js/statusbar.js';
-import { defaults, linkedGroups } from '../js/core/jd.js';
+import { linkedGroups } from '../js/core/groups.js';
 import { generate } from '../js/core/generator.js';
-import { templates } from '../js/core/registry.js';
+import { apps, templates } from '../js/core/registry.js';
 import { DEVICES } from '../js/devices.js';
 import { root, openPage, launch } from './browser.js';
 import { atomic, hash, json, intact, finish, save, preview } from '../dataset/store.js';
@@ -34,7 +34,8 @@ function merge(a, b) {
 const validate = new Ajv().compile(JSON.parse(fs.readFileSync(root + 'schemas/config.json')));
 export function config(o, single) {
     const cfg = YAML.parse(example);
-    cfg.jdBaitiao = structuredClone(defaults);
+    for (const app of Object.values(apps))
+        if (app.config) cfg[app.config.key] = structuredClone(app.config.defaults);
     if (o.config) {
         try {
             merge(cfg, YAML.parse(fs.readFileSync(o.config, 'utf8')));
@@ -50,7 +51,7 @@ export function config(o, single) {
             Math.min(4, os.availableParallelism(), Math.floor(os.freemem() / 536870912)),
         );
         if (single) {
-            cfg.templates = { 'wechat-success': 1 };
+            cfg.templates = { [Object.keys(templates)[0]]: 1 };
             cfg.appearance.theme.strategy = 'light';
             cfg.devices.weights = { 'iphone-15-pro-max': 1 };
         }
@@ -70,10 +71,12 @@ export function config(o, single) {
         if (!Object.values(weights).some((w) => w > 0) || Object.keys(weights).some((k) => !keys.includes(k)))
             usage('配置权重错误');
     }
-    const jd = cfg.jdBaitiao;
-    for (const w of [jd.details.installments.weights, jd.list.types, jd.list.events])
-        if (!Object.values(w).some((n) => n > 0)) usage('京东权重无效');
-    for (const [min, max] of [jd.list.recordRange, jd.list.monthRange]) if (min > max) usage('列表范围无效');
+    for (const app of Object.values(apps))
+        try {
+            app.config?.validate?.(cfg);
+        } catch (error) {
+            usage(error.message);
+        }
     const b = cfg.business;
     if (!STATUS_BAR_STYLES.some((s) => s.id === cfg.appearance.statusBar.style)) usage('未知状态栏样式');
     const { resize, blur, jpeg } = cfg.augmentation;
@@ -198,18 +201,9 @@ export async function run(o, single) {
     async function* source() {
         const grouped = new Map();
         for await (const row of inputs(o.input, cfg.dataset.count)) {
-            if (
-                o.input?.endsWith('.csv') &&
-                [
-                    'douyin-list',
-                    'pdd-list',
-                    'taobao-list',
-                    'icbc-list',
-                    'jd-baitiao-list',
-                    'unionpay-list',
-                    'unionpay-messages',
-                ].includes(o.template || row.template)
-            ) {
+            const templateId = o.template || row.template,
+                listTemplate = templates[templateId]?.fields.includes('transactions');
+            if (o.input?.endsWith('.csv') && listTemplate) {
                 const {
                     groupId,
                     template,

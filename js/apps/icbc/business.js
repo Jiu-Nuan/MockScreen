@@ -1,4 +1,4 @@
-import { paginate } from './ledger.js';
+import { paginate } from '../../core/ledger.js';
 
 // 摘要、方向、场所、分类、对方户名和行别按同一业务场景生成。
 export const scenes = {

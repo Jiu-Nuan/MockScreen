@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate } from '../js/core/generator.js';
-import { unionAmount } from '../js/core/unionpay.js';
-import { linkedGroups } from '../js/core/jd.js';
+import { unionAmount } from '../js/apps/unionpay/business.js';
+import { linkedGroups } from '../js/core/groups.js';
 const sample = (k) =>
     JSON.parse(
         readFileSync(

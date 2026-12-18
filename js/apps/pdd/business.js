@@ -1,4 +1,5 @@
-import { serial, orderTotals, price } from './douyin.js';
+import { orderTotals, price } from '../../core/order.js';
+import { serial } from '../../core/serial.js';
 export const catalog = {
     spray: [
         '青叶家居示例店',

@@ -1,1 +1,1 @@
-export { template } from '../_shared/index.js';
+export { template, createEditor } from '../_shared/index.js';

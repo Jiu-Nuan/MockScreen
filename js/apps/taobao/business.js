@@ -1,4 +1,5 @@
-import { orderAmounts, orderTotals, serial } from './douyin.js';
+import { orderAmounts, orderTotals } from '../../core/order.js';
+import { serial } from '../../core/serial.js';
 export const goods = {
     soil: ['青苗园艺旗舰店', '家庭园艺通用营养土 盆栽种植混合基质', '营养土 8升装'],
     laptop: ['优选数码专营店', '轻薄笔记本电脑 高性能便携办公本', '银色 16GB + 512GB'],

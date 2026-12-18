@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
-import { linkedGroups, amountText } from '../js/core/jd.js';
+import { linkedGroups } from '../js/core/groups.js';
+import { amountText } from '../js/core/money.js';
 const example = exampleFor('jd-baitiao');
 test('11 个布局固定数据可重放，详情展开只影响可见字段', () => {
     for (let n = 1; n <= 11; n++) {

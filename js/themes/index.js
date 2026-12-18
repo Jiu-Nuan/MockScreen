@@ -1,3 +1,5 @@
+import { apps, templates } from '../core/registry.js';
+
 export const palettes = {
     light: {
         background: '#ededed',
@@ -26,29 +28,12 @@ export function themed(base, id, theme) {
     const config = structuredClone(base.config),
         assets = { ...base.assets };
     config.palette = palettes[theme];
-    config.theme=theme;
-    if(base.jd) config.jdTheme=theme;
+    config.theme = theme;
     config.colors = {
         ...config.colors,
         statusBar: theme === 'dark' ? '#ffffff' : config.colors?.statusBar || '#000000',
     };
-    if (theme === 'dark' && id === 'wechat-success') {
-        for (const key in assets)
-            assets[key] = assets[key].replace('wechat/success/', 'wechat/success/night/');
-        Object.assign(config.mainContent, { amountY: 705, currencyFont: '100px "AlipayNumber"' });
-        config.notification.amountColor = '#9e9e9e';
-        Object.assign(config.colors, { mainText: '#9e9e9e', amountColor: '#ffffff', subText: '#9e9e9e' });
-    }
-    if (theme === 'dark' && id === 'alipay-success') {
-        delete assets.bg;
-        Object.assign(config, { canvasWidth: 1206, canvasHeight: 2622, night: true });
-        Object.assign(config.paymentInfo, {
-            amountY: 458,
-            amountFont: '142px AlipayNumber',
-            detailsAnchorY: 756,
-            detailsRightX: 1134,
-        });
-    }
+    apps[templates[id]?.platform]?.theme?.({ id, theme, config, assets });
     return { ...base, config, assets, id, theme };
 }
 // 仅重绘旧模板的中性色背景和控件，保留彩色品牌、头像及营销图。

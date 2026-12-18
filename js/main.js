@@ -1,7 +1,4 @@
-import { loadTemplate } from './core/registry.js';
-import { orderEditor } from '../templates/_shared/order-editor.js';
-import { bankEditor } from '../templates/_shared/bank-editor.js';
-import { editor } from '../templates/jd-baitiao/_shared/editor.js';
+import { apps, loadTemplate, templates } from './core/registry.js';
 /**
  * @file 主应用程序逻辑
  * @description
@@ -13,7 +10,6 @@ import { themed } from './themes/index.js';
 import { render, resources } from './render/renderer.js';
 const themeSelect = document.querySelector('#theme-select');
 import { getRandomStatusPreset, randomInt } from './statusbar-presets.js';
-import { randomizePaymentFields } from './payment-random.js';
 import { generate } from './core/generator.js';
 import { initializeBankPicker } from './bank-picker.js';
 import { STATUS_BAR_STYLES, resolveStatusBarStyle, getStatusBarMetrics } from './statusbar.js';
@@ -69,6 +65,22 @@ function batchControlChanges(change) {
 }
 
 // --- 初始化下拉选项 ---
+
+function populateTemplateSelect() {
+    templateSelect.replaceChildren();
+    for (const app of Object.values(apps)) {
+        const group = document.createElement('optgroup');
+        group.label = app.name;
+        for (const [id, meta] of Object.entries(app.templates)) {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = `${app.name} - ${meta.name}`;
+            group.append(option);
+        }
+        templateSelect.append(group);
+    }
+    templateSelect.value = Object.keys(templates)[0];
+}
 
 /**
  * 填充机型下拉框（按品牌/系列分组）。
@@ -156,8 +168,7 @@ function drawCanvas() {
 
     const device = getDeviceById(deviceSelect.value);
     const controls = collectControls();
-    if (template.taobao || template.pdd || template.douyin || template.jd || template.icbc || template.feed)
-        Object.assign(controls, currentTemplateModule.editor?.read());
+    if (currentTemplateModule.editor?.read) Object.assign(controls, currentTemplateModule.editor?.read());
     if (template.bill) controls.merchantIconSelection = currentLoadedAssets.billAvatarKey;
     const assets = { ...currentLoadedAssets, ...getCustomIconImages() };
 
@@ -276,29 +287,13 @@ async function switchTemplate(templateName) {
         await Promise.all([...document.fonts].map((font) => font.load()));
         if (!newContainer.isConnected) return;
         currentLoadedAssets = assets;
-        currentTemplateModule = { base: module.template, template };
+        currentTemplateModule = { base: module.template, template, randomize: module.randomize };
         if (template.theme !== themeSelect.value) await refreshTheme();
 
-        if (template.taobao || template.pdd || template.douyin)
-            currentTemplateModule.editor = orderEditor(
-                newContainer.querySelector('.dy-editor'),
-                templateName,
-                drawCanvas,
-            );
-        if (template.icbc || template.feed)
-            currentTemplateModule.editor = bankEditor(
-                newContainer.querySelector('.icbc-editor,.feed-editor'),
-                templateName,
-                drawCanvas,
-            );
-        if (template.jd)
-            currentTemplateModule.editor = editor(
-                newContainer.querySelector('.jd-editor'),
-                templateName,
-                drawCanvas,
-            );
+        if (typeof module.createEditor === 'function')
+            currentTemplateModule.editor = module.createEditor(newContainer, templateName, drawCanvas);
         bindControlListeners();
-        initializeBankPicker(newContainer);
+        initializeBankPicker(newContainer, template.bankPayment);
         initializeStatusBarControls(drawCanvas, selectedDevice);
 
         // 应用当前机型对应的图标预设
@@ -401,25 +396,15 @@ randomPaymentBtn.addEventListener('click', () => {
             },
         );
         currentLoadedAssets.billAvatarKey = controls.merchantIconSelection;
-        randomizePaymentFields(templateControlsContainer, controls);
         for (const elem of templateControlsContainer.querySelectorAll('.control[data-id]')) {
             const key = elem.dataset.id;
-            if (
-                [
-                    'time',
-                    'battery',
-                    'merchantIconSelection',
-                    'helpLinkText',
-                    'billCategoryName',
-                    'clearingHouse',
-                ].includes(key)
-            )
-                continue;
+            if (['time', 'battery', 'merchantIconSelection'].includes(key)) continue;
             if (controls[key] == null || ['file', 'radio'].includes(elem.type)) continue;
             if (elem.type === 'checkbox') elem.checked = controls[key];
             else elem.value = controls[key];
             if (key === 'paymentMethod' || key === 'methodInput') elem.dispatchEvent(new Event('input'));
         }
+        currentTemplateModule.randomize?.(templateControlsContainer, controls, Math.random);
     });
 });
 
@@ -436,10 +421,9 @@ downloadBtn.addEventListener('click', () => {
     const fileName = `${templateSelect.value}-${deviceSelect.value}-${year}-${month}-${day}.png`;
 
     const link = document.createElement('a');
-    link.download =
-        templateSelect.value.endsWith('-list') || templateSelect.value === 'unionpay-messages'
-            ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
-            : fileName;
+    link.download = currentTemplateModule.editor?.paged
+        ? fileName.replace('.png', '-p' + (currentTemplateModule.editor.page() + 1) + '.png')
+        : fileName;
     link.href = canvas.toDataURL('image/png');
     link.click();
 });
@@ -447,6 +431,7 @@ downloadBtn.addEventListener('click', () => {
 // --- 启动 ---
 
 populateDeviceSelect();
+populateTemplateSelect();
 populateStatusBarStyleSelect();
 updateDeviceInfo();
 switchTemplate(templateSelect.value);

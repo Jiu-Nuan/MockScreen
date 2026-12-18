@@ -1,4 +1,4 @@
-import { templatePath } from '../js/core/registry.js';
+import { templatePath, templates } from '../js/core/registry.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -33,10 +33,8 @@ test('entry resources and stylesheets resolve below the project subpath', () => 
     }
 });
 
-test('each listed template has local assets and a single separate status panel', async () => {
-    const html = readFileSync(new URL('index.html', project), 'utf8');
-    const templateOptions = html.match(/<select id="template-select">([\s\S]*?)<\/select>/)[1];
-    for (const [, name] of templateOptions.matchAll(/<option value="([\w-]+)"/g)) {
+test('each registered template has local assets and a single separate status panel', async () => {
+    for (const name of Object.keys(templates)) {
         const path = templatePath(name);
         checkPath(path);
         const { template } = await import(new URL(path, project));

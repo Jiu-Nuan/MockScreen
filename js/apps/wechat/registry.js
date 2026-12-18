@@ -1,0 +1,87 @@
+const bills = {
+    'wechat-redpacket-in': [
+        '红包收入',
+        'redpacket_received',
+        'income',
+        '已存入零钱',
+        'counterparty receivedAt transactionId merchantId',
+    ],
+    'wechat-transfer-in': [
+        '转账收款',
+        'transfer_in',
+        'income',
+        '已存入零钱',
+        'counterparty note paidAt receivedAt transactionId',
+    ],
+    'wechat-transfer-returned': [
+        '转账过期退还',
+        'transfer_returned',
+        'expense',
+        '过期已退还',
+        'counterparty note paidAt refundedAt paymentMethod transactionId',
+    ],
+    'wechat-merchant-transfer-in': [
+        '商家转账',
+        'merchant_transfer_in',
+        'income',
+        '已到账',
+        'merchant merchantFullName paidAt transactionId note',
+    ],
+    'wechat-refund-details': [
+        '退款到账',
+        'refund',
+        'income',
+        '已退款',
+        'merchant refundedAt paymentMethod refundId transactionId',
+    ],
+    'wechat-payment-refunded': [
+        '已全额退款',
+        'payment',
+        'expense',
+        '已全额退款',
+        'merchant paidAt refundedAt product merchantFullName acquirer paymentMethod transactionId merchantId',
+    ],
+};
+
+const templates = {
+    'wechat-success': {
+        name: '支付成功',
+        fields: ['merchant', 'amount'],
+        eventKind: 'payment',
+        direction: 'expense',
+        status: '支付成功',
+        themes: { light: 'existing', dark: 'existing' },
+    },
+    'wechat-details': {
+        name: '账单详情',
+        fields: [
+            'merchant',
+            'amount',
+            'paymentMethod',
+            'paidAt',
+            'transactionId',
+            'merchantId',
+            'product',
+            'merchantFullName',
+            'acquirer',
+        ],
+        eventKind: 'payment',
+        direction: 'expense',
+        status: '支付成功',
+        themes: { light: 'existing', dark: 'derived' },
+    },
+};
+
+for (const [id, [name, eventKind, direction, status, fields]] of Object.entries(bills)) {
+    templates[id] = {
+        name,
+        eventKind,
+        direction,
+        status,
+        fields: ['amount', ...fields.split(' ')],
+        themes: { light: id === 'wechat-merchant-transfer-in' ? 'derived' : 'reference', dark: 'reference' },
+        ...(id === 'wechat-payment-refunded' ? { optionalFields: ['paymentNote'] } : {}),
+    };
+}
+
+export default templates;

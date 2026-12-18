@@ -1,5 +1,5 @@
-import { taobaoPrice as price, cardHeight } from '../../../js/core/taobao.js';
-import { price as fixed } from '../../../js/core/douyin.js';
+import { taobaoPrice as price, cardHeight } from '../../../js/apps/taobao/business.js';
+import { price as fixed } from '../../../js/core/order.js';
 export function draw(ctx, config, c) {
     const b = c.data;
     if (!b) return;

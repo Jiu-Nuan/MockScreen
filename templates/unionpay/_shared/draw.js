@@ -1,5 +1,5 @@
-import { unionAmount } from '../../../js/core/unionpay.js';
-import { money } from '../../../js/core/jd.js';
+import { unionAmount } from '../../../js/apps/unionpay/business.js';
+import { money } from '../../../js/core/money.js';
 
 export function draw(ctx, config, controls, assets) {
     const b = controls.data;

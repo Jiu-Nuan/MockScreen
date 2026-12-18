@@ -2,7 +2,7 @@
 
 **双主题支付截图编辑器与命令行合成数据工具。**
 
-[淘宝购物及闪购](./docs/taobao/README.md) · [拼多多订单](./docs/pdd/README.md) · [抖音订单](./docs/douyin/README.md) · [云闪付列表](./docs/unionpay/README.md) · [工商银行收支](./docs/icbc/README.md) · [京东白条和多笔列表](./docs/jd-baitiao/README.md) · [CLI 安装和命令](./docs/cli.md) · [批量配置](./configs/dataset.yaml) · [标注协议与模板开发](./docs/dataset.md)
+[微信支付与账单](./docs/wechat/README.md) · [支付宝支付与账单](./docs/alipay/README.md) · [淘宝购物及闪购](./docs/taobao/README.md) · [拼多多订单](./docs/pdd/README.md) · [抖音订单](./docs/douyin/README.md) · [云闪付列表](./docs/unionpay/README.md) · [工商银行收支](./docs/icbc/README.md) · [京东白条和多笔列表](./docs/jd-baitiao/README.md) · [CLI 安装和命令](./docs/cli.md) · [批量配置](./configs/dataset.yaml) · [标注协议与模板开发](./docs/dataset.md)
 
 Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwright，支持 JSON、JSONL、CSV 输入、固定随机种子、配对主题、标注、增强和断点恢复。
 
@@ -54,6 +54,10 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 ├── fonts/                       # 本地字体
 ├── icons/                       # 公共素材及国内应用图标
 ├── js/
+│   ├── apps/<app>/              # 各应用的模板元数据、生成、主题、单号、采集与数据集规则
+│   ├── core/                    # 注册表组合、生成流程、订单/金额/分组/分页等公共能力
+│   ├── render/                  # Canvas 渲染和截图标注
+│   ├── themes/                  # 基础主题与 app 主题钩子分发
 │   ├── main.js                  # 模板加载、控件分栏、Canvas 调度及导出
 │   ├── devices.js               # 机型、分辨率和状态栏高度
 │   ├── statusbar*.js            # 状态栏渲染、控件、兼容性和随机预设
@@ -62,10 +66,10 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 │   ├── domestic-apps.js         # 国内应用图标清单
 │   ├── merchant-icons.js        # 店铺头像与商户预设
 │   ├── bank-picker.js           # 银行及卡种选择
-│   ├── payment-random.js        # 页面内容随机设置
-│   ├── serial.js                # 账单测试单号生成
-│   ├── unionpay-template.js     # 云闪付成功页和详情页的共享逻辑
 │   └── utils.js                 # 通用绘图工具
+├── configs/<app>/               # 各应用批量配置
+├── docs/<app>/                  # 各应用使用说明
+├── examples/<app>/<screen>/     # 各应用脱敏样例
 ├── templates/<app>/<screen>/    # 按应用和页面分组的二十九个业务模板
 ├── tests/                       # 机型兼容性和站点子路径检查
 └── index.html                   # 页面入口

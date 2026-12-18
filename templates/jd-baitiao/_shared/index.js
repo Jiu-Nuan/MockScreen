@@ -1,4 +1,8 @@
 import { assets, draw, backdrop } from './draw.js';
+import { editor } from './editor.js';
+export function createEditor(container, template, drawCanvas) {
+    return editor(container.querySelector('.jd-editor'), template, drawCanvas);
+}
 export function jd(id) {
     return {
         jd: true,

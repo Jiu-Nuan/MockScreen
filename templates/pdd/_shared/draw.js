@@ -1,5 +1,5 @@
-import { height, pddPrice } from '../../../js/core/pdd.js';
-import { price } from '../../../js/core/douyin.js';
+import { height, pddPrice } from '../../../js/apps/pdd/business.js';
+import { price } from '../../../js/core/order.js';
 export function draw(ctx, config, c) {
     const b = c.data;
     if (!b) return;

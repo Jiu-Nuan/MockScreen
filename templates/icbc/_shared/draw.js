@@ -1,4 +1,4 @@
-import { money, amountText } from '../../../js/core/jd.js';
+import { money, amountText } from '../../../js/core/money.js';
 const palette = {
     light: [
         '#fff',

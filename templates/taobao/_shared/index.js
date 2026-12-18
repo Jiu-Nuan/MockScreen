@@ -1,4 +1,5 @@
 import { draw } from './draw.js';
+export { createEditor } from './editor.js';
 export const template = {
     taobao: true,
     draw,
