@@ -113,3 +113,14 @@ for (const kind of ['details', 'list']) {
         themes: { light: 'reference', dark: 'derived' },
     };
 }
+
+for (const [id, name] of Object.entries({ 'unionpay-list': '交易记录', 'unionpay-messages': '支付消息' })) {
+    templates[id] = {
+        id,
+        name,
+        platform: 'unionpay',
+        eventKind: 'list',
+        fields: ['transactions'],
+        themes: { light: 'reference', dark: 'derived' },
+    };
+}

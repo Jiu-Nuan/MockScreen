@@ -1,3 +1,4 @@
+import { unionJob } from './unionpay.js';
 import { icbcJob } from './icbc.js';
 import { jdJob } from './jd.js';
 import { templates } from './registry.js';
@@ -73,8 +74,9 @@ export function generate(input = {}, cfg = {}, index = 0) {
         status.randomize === false
             ? getDevicePreset(model, styleId)
             : getRandomStatusPreset(model, styleId, bar);
-    if (s.platform === 'jd-baitiao' || s.platform === 'icbc')
-        return (s.platform === 'icbc' ? icbcJob : jdJob)(input, cfg, {
+    const feed = id === 'unionpay-list' || id === 'unionpay-messages';
+    if (feed || s.platform === 'jd-baitiao' || s.platform === 'icbc')
+        return (feed ? unionJob : s.platform === 'icbc' ? icbcJob : jdJob)(input, cfg, {
             seed,
             device,
             theme,

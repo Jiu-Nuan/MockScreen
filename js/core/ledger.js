@@ -2,9 +2,10 @@
 export function paginate(
     records,
     summaries = {},
-    { top = 298, bottom = 2610, header = 268, row = 314, gap = 32 } = {},
+    { top = 298, bottom = 2610, header = 268, row = 314, gap = 32, dayHeader = 0 } = {},
 ) {
-    if (!records.length || top + header + row > bottom) throw Error('列表至少需要一条可完整显示的记录');
+    if (!records.length || top + header + dayHeader + row > bottom)
+        throw Error('列表至少需要一条可完整显示的记录');
     const groups = new Map(),
         ids = new Set();
     for (const t of [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
@@ -43,13 +44,23 @@ export function paginate(
             summary.summarySource = 'provided';
         }
         for (let i = 0; i < items.length;) {
-            if (y + header + row > bottom) {
+            if (y + header + dayHeader + row > bottom) {
                 page = { months: [], transactions: [] };
                 pages.push(page);
                 y = top;
             }
-            const visible = items.slice(i, i + Math.floor((bottom - y - header) / row));
-            const h = header + visible.length * row;
+            // 日期条和当天第一条交易必须一起放入，跨页重新显示日期。
+            let h = header,
+                day = '';
+            const visible = [];
+            for (let j = i; j < items.length; j++) {
+                const date = items[j].createdAt.slice(0, 10);
+                const cost = row + (date === day ? 0 : dayHeader);
+                if (y + h + cost > bottom) break;
+                visible.push(items[j]);
+                h += cost;
+                day = date;
+            }
             page.months.push({ ...summary, y, height: h, visibleCount: visible.length });
             page.transactions.push(...visible);
             i += visible.length;
