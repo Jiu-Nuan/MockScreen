@@ -1,0 +1,9 @@
+{
+    "template": "alipay-success",
+    "device": "iphone-15-pro-max",
+    "theme": "dark",
+    "merchant": "示例餐厅",
+    "paymentMethod": "花呗",
+    "amount": "16.90",
+    "discountCents": 200
+}

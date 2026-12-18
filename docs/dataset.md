@@ -1,0 +1,25 @@
+# 数据集与模板开发
+
+## 数据集协议 v1
+
+dataset.json 记录环境、生成参数和资源指纹。config.resolved.yaml 是合并后的配置。manifest.jsonl 按样本序号索引 images 与 annotations 下的相对路径、SHA-256、来源、金额、场景、种子和分组。双主题与增强共享 groupId。分组稳定映射到 splits 中的 train、validation、synthetic-test。合成测试只用于检查生成覆盖。
+
+每张图像对应一份 JSON，包含以下内容。
+
+- business 记录金额分、方向、事件、状态、时间及适用字段。原支付已退还时仍保留原负向交易，另记 refundCents 和 netCents。退款到账以独立 refund 事件表示。
+- display 存放页面展示的业务文本，换行片段以换行符连接。
+- annotations.lines 保存绘制文字、字号、语义角色和图像坐标。box 采用左上角原点的像素坐标 [x1,y1,x2,y2)，右、下边界不包含。
+- entities 通过 lineId 引用文字，start 与 end 按 Unicode 码点计数，左闭右开。fieldLinks 将业务字段映射到可见行。
+- ignoredRegions 记录未标注图层和区域。background 层仅描述底图，不能用其整图框遮蔽上层文字。覆盖级别 partial，不能用于整页穷尽式文字检测。标注直接来自绘制过程。
+- page 记录主题、设备、状态栏及校准来源。existing 表示既有实现，reference 表示参照截图实现，derived 表示配色推导。后者包括商家转账浅色、支付宝详情深色、云闪付深色等。
+- parentId 与 augmentation 记录增强来源和操作。缩放后重新映射文字框。压缩及模糊不改变坐标。
+
+reports 目录提供质量统计、错误、重复记录和 HTML 框选预览。相同文件哈希按配置拒绝重复入索引。相同感知哈希只作提示，固定布局下需要人工核对。中断日志在 .state 下，保留该目录才能续跑。使用外部输入时请先脱敏，配置、图片与标注都会保存用户提供的值。默认模板和生成示例仅供合成数据测试。
+
+## 扩展模板
+
+1. 在 js/core/registry.js 注册模板 ID、业务类型、方向、状态、字段与双主题校准状态。在 index.html 增加一个选项。
+2. 添加 templates/模板名/main.js。微信账单复用 makeBill 和共享布局。独立页面导出 template，包含 config、assets、getControlsHTML、draw。控件使用 data-id，状态栏单独提供 data-statusbar-controls 与图标占位符。
+3. 使用 config.palette 选择颜色。资产相对站点根目录定位。状态栏前景与主题分开。可在 js/themes/index.js 覆盖品牌背景和字体。
+4. 通过共享生成器注入业务参数和随机源。绘制业务文字时向 ctx.fillText 追加第五个参数作为字段名。用 null 明确装饰文本。每个换行片段单独绘制，并检查日期、金额正负号和可见范围。
+5. 使用 node --test、node tests/browser.mjs 检查静态资源、业务逻辑、Web 控件和 CLI 渲染。对两种主题执行设备截图对照。私有截图、原始交易编号及可识别头像不得作为测试夹具提交。

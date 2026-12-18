@@ -1,0 +1,2 @@
+{"template":"wechat-payment-refunded","merchant":"星槐咖啡","amount":"38.50","transactionId":"00000000000000000000000000000001","paidAt":"2026-01-02 10:25:46","refundedAt":"2026-01-02 11:10:25","paymentMethod":"零钱","theme":"both"}
+{"template":"wechat-refund-details","merchant":"星槐咖啡","amount":"38.50","transactionId":"00000000000000000000000000000001","refundedAt":"2026-01-02 11:10:25","paymentMethod":"零钱","theme":"both"}
