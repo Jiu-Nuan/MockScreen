@@ -286,38 +286,60 @@ export async function validate(dir, rows, strict) {
     return { valid: rows.length };
 }
 export function preview(dir, rows, count) {
+    const esc = (v) =>
+        String(v)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+    function overlay({ box: [x, y, right, bottom], role, transactionId }, row) {
+        const label = esc([transactionId, role].filter(Boolean).join(' '));
+        return (
+            '<g class="' +
+            (row ? 'row' : 'line') +
+            '"><title>' +
+            label +
+            '</title><rect x="' +
+            x +
+            '" y="' +
+            y +
+            '" width="' +
+            (right - x) +
+            '" height="' +
+            (bottom - y) +
+            '"/>' +
+            (row ? '<text x="' + x + '" y="' + (y + 32) + '">' + label + '</text>' : '') +
+            '</g>'
+        );
+    }
+
     const html = rows.slice(0, count).map((r) => {
         const { page: p, annotations: a } = JSON.parse(fs.readFileSync(path.join(dir, r.annotation)));
         return (
-            '<figure><figcaption>' +
-            r.id +
+            '<figure data-events="' +
+            esc((r.eventKinds || [r.eventKind]).join(' ')) +
+            '" data-count="' +
+            (r.transactionCount || 1) +
+            '"><figcaption>' +
+            esc(r.id) +
             '</figcaption><svg viewBox="0 0 ' +
             p.width +
             ' ' +
             p.height +
             '"><image href="../' +
-            r.image +
+            esc(r.image) +
             '" width="100%" height="100%"/>' +
-            a.lines
-                .map(
-                    ({ box: [x, y, w, h] }) =>
-                        '<rect x="' +
-                        x +
-                        '" y="' +
-                        y +
-                        '" width="' +
-                        (w - x) +
-                        '" height="' +
-                        (h - y) +
-                        '"/>',
-                )
-                .join('') +
+            (a.rows || []).map((x) => overlay(x, true)).join('') +
+            a.lines.map((x) => overlay(x, false)).join('') +
             '</svg></figure>'
         );
     });
+    const events = new Set(rows.slice(0, count).flatMap((r) => r.eventKinds || [r.eventKind]));
     atomic(
         dir + '/reports/preview.html',
-        '<!DOCTYPE html><meta charset="utf-8"><style>figure{display:inline-block;width:300px}rect{fill:none;stroke:#00b591;stroke-width:3}input:checked~figure rect{display:none}</style><input type="checkbox">隐藏文字框<hr>' +
-            html.join(''),
+        `<!DOCTYPE html><meta charset="utf-8"><style>body{font:15px system-ui}figure{display:inline-block;width:320px;margin:12px}figure[hidden]{display:none}rect{fill:none;stroke:#00b591;stroke-width:3;pointer-events:all}.row rect{stroke:#ed802a}text{font-size:30px;fill:#ed802a}#lines:checked~figure .line,#rows:checked~figure .row{display:none}</style>
+    <select id="event"><option value="">全部事件</option>${[...events].map((e) => '<option>' + esc(e) + '</option>').join('')}</select>
+    <input type="number" min="1" placeholder="交易笔数" id="count"><input type="checkbox" id="lines">隐藏文字框 <input type="checkbox" id="rows">隐藏行框 · 悬停查看金额角色<hr>
+    ${html.join('')}<script>document.oninput=()=>{const e=document.querySelector('#event').value,c=document.querySelector('#count').value;for(const f of document.querySelectorAll('figure'))f.hidden=!!((e&&!f.dataset.events.split(' ').includes(e))||(c&&c!==f.dataset.count))}</script>`,
     );
 }

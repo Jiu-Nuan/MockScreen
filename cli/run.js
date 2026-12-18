@@ -7,7 +7,7 @@ import Ajv from 'ajv';
 import { parse } from 'csv-parse';
 import { createHash } from 'node:crypto';
 import { STATUS_BAR_STYLES } from '../js/statusbar.js';
-import { defaults } from '../js/core/jd.js';
+import { defaults, linkedGroups } from '../js/core/jd.js';
 import { generate } from '../js/core/generator.js';
 import { templates } from '../js/core/registry.js';
 import { DEVICES } from '../js/devices.js';
@@ -210,6 +210,8 @@ export async function run(o, single) {
         }
         yield* grouped.values();
     }
+    const linked = linkedGroups();
+    let groups;
     async function* jobs() {
         let i = 0;
         for await (const row of source()) {
@@ -218,6 +220,10 @@ export async function run(o, single) {
             const values = { ...row, ...explicit };
             if (explicit.amount !== undefined) delete values.amountCents;
             const job = generate(values, cfg, i);
+            if (o.input && job.pages) {
+                if (!groups) linked.add(i, values, job);
+                else if (groups[i]) for (const page of job.pages) page.groupId = groups[i];
+            }
             if (o.input && !job.pages && !values.groupId && !values.transactionId) {
                 const { device, theme, ...source } = row;
                 job.groupId =
@@ -231,6 +237,7 @@ export async function run(o, single) {
             requested++;
             expected += (job.pages?.length || 1) * (job.theme === 'both' ? 2 : 1);
         }
+        groups = linked.finish();
     } catch (e) {
         usage(e.message);
     }

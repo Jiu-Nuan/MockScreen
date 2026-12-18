@@ -83,8 +83,8 @@ function record(ctx, job, assets, height, result) {
         (fieldLinks[field] ??= []).push(id);
         const token = field.endsWith('Cents')
             ? text.match(/[\d,]+(?:\.\d{1,2})?/)?.[0]
-            : text.includes(b[field])
-              ? String(b[field])
+            : text.includes(meta.value ?? b[field])
+              ? String(meta.value ?? b[field])
               : text;
         if (!token) return;
         const start = [...text.slice(0, text.indexOf(token))].length;
@@ -92,7 +92,11 @@ function record(ctx, job, assets, height, result) {
             ? 'AMOUNT'
             : field.endsWith('At')
               ? 'TIME'
-              : field.replace(/([A-Z])/g, '_$1').toUpperCase();
+              : field
+                    .split('.')
+                    .at(-1)
+                    .replace(/([A-Z])/g, '_$1')
+                    .toUpperCase();
         entities.push({
             type,
             ...owner,
@@ -103,8 +107,8 @@ function record(ctx, job, assets, height, result) {
             text: token,
             ...(type === 'AMOUNT' ? { valueCents: meta.value ?? b[field] } : {}),
         });
-        if (field === 'amountCents' && /^[+−-]/.test(text))
-            entities.push({ type: 'DIRECTION', lineId: id, start: 0, end: 1, text: text[0] });
+        if ((field === 'amountCents' || field.endsWith('.amountCents')) && /^[+−-]/.test(text))
+            entities.push({ type: 'DIRECTION', ...owner, lineId: id, start: 0, end: 1, text: text[0] });
     }
     return new Proxy(ctx, {
         get(t, k) {

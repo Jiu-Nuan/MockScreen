@@ -80,6 +80,9 @@ export function money(n) {
     return (n / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 export function validateLinks(rows) {
+    const limits = new Map();
+    for (const t of rows)
+        if (t.originalAmountCents != null) limits.set(t.originalTransactionId, t.originalAmountCents);
     const totals = new Map(),
         byId = new Map(rows.map((t) => [t.id, t]));
     for (const t of rows)
@@ -94,7 +97,7 @@ export function validateLinks(rows) {
                     original.createdAt > t.createdAt)
             )
                 throw Error('退款关联无效');
-            if (total > (original?.amountCents ?? t.originalAmountCents ?? Infinity))
+            if (total > (original?.amountCents ?? limits.get(id) ?? Infinity))
                 throw Error('累计退款超过原交易金额');
         }
 }
@@ -127,6 +130,16 @@ export function jdJob(input, cfg, ctx) {
     const pagination = input.pagination || l.pagination;
     if (!Object.hasOwn(modes, listType) || !['single', 'paginate'].includes(pagination))
         throw Error('列表参数无效');
+    if (
+        list &&
+        input.transactions != null &&
+        (!Array.isArray(input.transactions) || !input.transactions.length)
+    )
+        throw Error('transactions 必须为非空数组');
+    if (list && manual && !input.transactions) throw Error('手动列表缺少交易');
+    if (list && (input.amount != null || input.amountCents != null)) throw Error('列表请逐行指定金额');
+    if (!list && (input.transactions || input.listType || input.records || input.months))
+        throw Error('详情不支持列表参数');
     const groupId =
         input.groupId ||
         input.authorizationId ||
@@ -188,8 +201,12 @@ export function jdJob(input, cfg, ctx) {
         const time = new Date(timestamp(createdAt) + 28800000).toISOString().slice(0, 19).replace('T', ' ');
         const billMonth = v.billMonth || monthShift(time.slice(0, 7), repay ? -1 : 0);
         if (!/^\d{4}-(0[1-9]|1[012])$/.test(billMonth)) throw Error('账单月份错误');
-        const profile = products[v.channel === 'delivery' ? 0 : v.channel === 'mall' ? int(1, 3) : int(0, 3)];
-        const channel = v.channel || profile[2];
+        const profile =
+            products[
+                v.channel === 'delivery' ? 0 : v.channel === 'mall' || refund || hold ? int(1, 3) : int(0, 3)
+            ];
+        const channel = v.channel || (refund || hold ? 'mall' : profile[2]);
+        if (!['mall', 'delivery'].includes(channel)) throw Error('无效渠道');
         const product =
             v.product ||
             (hold
@@ -295,6 +312,20 @@ export function jdJob(input, cfg, ctx) {
     const rows = list
         ? Array.from({ length: count }, (_, i) => transaction(input.transactions?.[i] || {}, i, listType))
         : [transaction(input, 0, kind)];
+    // 同批生成的冻结、解冻与扣款按时间匹配，独立输入只使用显式关联。
+    if (list && !input.transactions) {
+        const active = [];
+        for (const t of [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+            if (t.eventKind === 'preauth_freeze') active.push({ id: t.authorizationId });
+            else if (t.eventKind.startsWith('preauth_')) {
+                const link = active.find((a) => !a[t.eventKind]);
+                if (link) {
+                    t.authorizationId = link.id;
+                    link[t.eventKind] = true;
+                }
+            }
+        }
+    }
     validateLinks(rows);
     const all = list ? paginate(rows, input.summaries) : [null];
     const jobs = (pagination === 'paginate' ? all : all.slice(0, 1)).map((page, pageIndex) => {
@@ -333,5 +364,55 @@ export function jdJob(input, cfg, ctx) {
             },
         };
     });
-    return { ...jobs[0], pages: jobs };
+    return { ...jobs[0], pages: jobs, ledger: rows };
+}
+
+// 用输入中的稳定标识连接列表、详情和退款；同一笔交易的不同视图只核算一次。
+export function linkedGroups() {
+    const parents = new Map(),
+        records = new Map(),
+        keys = [];
+    function root(id) {
+        if (!parents.has(id)) parents.set(id, id);
+        let p = id;
+        while (parents.get(p) !== p) p = parents.get(p);
+        parents.set(id, p);
+        return p;
+    }
+    return {
+        add(i, input, job) {
+            const ids = [];
+            if (input.groupId) ids.push('group:' + input.groupId);
+            for (const v of input.transactions || [input]) {
+                const key = v.transactionId || v.id;
+                if (key) ids.push('txn:' + key);
+                if (v.authorizationId) ids.push('auth:' + v.authorizationId);
+                if (v.originalTransactionId) ids.push('txn:' + v.originalTransactionId);
+            }
+            if (!ids.length) return;
+            keys[i] = ids[0];
+            for (const id of ids.slice(1)) {
+                const left = root(ids[0]),
+                    right = root(id);
+                if (left !== right) {
+                    const ordered = [left, right].sort(
+                        (a, b) =>
+                            Number(b.startsWith('group:')) - Number(a.startsWith('group:')) ||
+                            a.localeCompare(b),
+                    );
+                    parents.set(ordered[1], ordered[0]);
+                }
+            }
+            for (const t of job.ledger || [job.business]) {
+                const prev = records.get(t.id);
+                if (prev && (prev.amountCents !== t.amountCents || prev.eventKind !== t.eventKind))
+                    throw Error('关联交易冲突 ' + t.id);
+                records.set(t.id, t);
+            }
+        },
+        finish() {
+            validateLinks([...records.values()]);
+            return keys.map((k) => root(k).replace(/^[^:]+:/, ''));
+        },
+    };
 }
