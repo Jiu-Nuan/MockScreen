@@ -1,0 +1,70 @@
+version: 1
+dataset:
+  name: jd-baitiao-synthetic
+  count: 1000
+  seed: 42
+  mode: random
+templates:
+  jd-baitiao-purchase: 25
+  jd-baitiao-refund: 10
+  jd-baitiao-repayment: 10
+  jd-baitiao-preauth: 10
+  jd-baitiao-list: 45
+devices:
+  weights:
+    xiaomi-15: 50
+    xiaomi-14: 20
+    huawei-mate-60-pro: 15
+    iphone-15-pro-max: 15
+appearance:
+  theme:
+    strategy: weighted
+    weights:
+      light: 80
+      dark: 20
+jdBaitiao:
+  referenceDate: 2026-12-19
+  survey:
+    probability: 0.8
+  details:
+    expandedProbability: 0.4
+    discountProbability: 0.35
+    cashbackProbability: 0.15
+    passwordlessProbability: 0.4
+    multiOrderProbability: 0.25
+    installments:
+      weights:
+        "1": 70
+        "3": 15
+        "6": 10
+        "12": 5
+  list:
+    pagination: single
+    types:
+      purchase: 30
+      refund: 10
+      repayment: 15
+      preauth: 15
+      mixed: 30
+    recordRange:
+      - 3
+      - 12
+    monthRange:
+      - 1
+      - 4
+    events:
+      purchase: 45
+      refund: 15
+      repayment: 15
+      preauth_freeze: 10
+      preauth_release: 5
+      preauth_capture: 10
+    allowPartialRows: false
+    autoSummary: true
+    crossYearProbability: 0.15
+    longTitleProbability: 0.4
+augmentation:
+  enabled: true
+  probability: 0.25
+output:
+  directory: ./output/jd-baitiao

@@ -7,6 +7,7 @@ import Ajv from 'ajv';
 import { parse } from 'csv-parse';
 import { createHash } from 'node:crypto';
 import { STATUS_BAR_STYLES } from '../js/statusbar.js';
+import { defaults } from '../js/core/jd.js';
 import { generate } from '../js/core/generator.js';
 import { templates } from '../js/core/registry.js';
 import { DEVICES } from '../js/devices.js';
@@ -19,7 +20,12 @@ export function usage(msg) {
 function merge(a, b) {
     for (const [k, v] of Object.entries(b)) {
         if (!Object.hasOwn(a, k)) usage('未知配置 ' + k);
-        if (v && typeof v === 'object' && !Array.isArray(v) && !['templates', 'weights'].includes(k))
+        if (
+            v &&
+            typeof v === 'object' &&
+            !Array.isArray(v) &&
+            !['templates', 'weights', 'types', 'events'].includes(k)
+        )
             merge(a[k], v);
         else a[k] = v;
     }
@@ -28,6 +34,7 @@ function merge(a, b) {
 const validate = new Ajv().compile(JSON.parse(fs.readFileSync(root + 'schemas/config.json')));
 export function config(o, single) {
     const cfg = YAML.parse(example);
+    cfg.jdBaitiao = structuredClone(defaults);
     if (o.config) {
         try {
             merge(cfg, YAML.parse(fs.readFileSync(o.config, 'utf8')));
@@ -63,6 +70,10 @@ export function config(o, single) {
         if (!Object.values(weights).some((w) => w > 0) || Object.keys(weights).some((k) => !keys.includes(k)))
             usage('配置权重错误');
     }
+    const jd = cfg.jdBaitiao;
+    for (const w of [jd.details.installments.weights, jd.list.types, jd.list.events])
+        if (!Object.values(w).some((n) => n > 0)) usage('京东权重无效');
+    for (const [min, max] of [jd.list.recordRange, jd.list.monthRange]) if (min > max) usage('列表范围无效');
     const b = cfg.business;
     if (!STATUS_BAR_STYLES.some((s) => s.id === cfg.appearance.statusBar.style)) usage('未知状态栏样式');
     const { resize, blur, jpeg } = cfg.augmentation;
@@ -160,6 +171,17 @@ export async function run(o, single) {
             'paymentMethod',
             'discountCents',
             'groupId',
+            'listType',
+            'months',
+            'records',
+            'pagination',
+            'billMonth',
+            'installments',
+            'expanded',
+            'ordersExpanded',
+            'eventKind',
+            'referenceDate',
+            'survey',
         ]
             .filter((k) => o[k] !== undefined)
             .map((k) => [k, o[k]]),
@@ -167,15 +189,36 @@ export async function run(o, single) {
     const limit = single ? 1 : o.input && !o.count ? Infinity : cfg.dataset.count;
     let requested = 0,
         expected = 0;
+    async function* source() {
+        const grouped = new Map();
+        for await (const row of inputs(o.input, cfg.dataset.count)) {
+            if (o.input?.endsWith('.csv') && (o.template || row.template) === 'jd-baitiao-list') {
+                const { groupId, template, device, theme, listType, pagination, ...transaction } = row;
+                if (!groupId) usage('列表 CSV 必须有 groupId');
+                if (!grouped.has(groupId))
+                    grouped.set(groupId, {
+                        groupId,
+                        template,
+                        device,
+                        theme,
+                        listType,
+                        pagination,
+                        transactions: [],
+                    });
+                grouped.get(groupId).transactions.push(transaction);
+            } else yield row;
+        }
+        yield* grouped.values();
+    }
     async function* jobs() {
         let i = 0;
-        for await (const row of inputs(o.input, cfg.dataset.count)) {
+        for await (const row of source()) {
             if (i >= limit) break;
             if (!row || typeof row !== 'object' || Array.isArray(row)) usage('输入记录必须是对象');
             const values = { ...row, ...explicit };
             if (explicit.amount !== undefined) delete values.amountCents;
             const job = generate(values, cfg, i);
-            if (o.input && !values.groupId && !values.transactionId) {
+            if (o.input && !job.pages && !values.groupId && !values.transactionId) {
                 const { device, theme, ...source } = row;
                 job.groupId =
                     'input-' + hash(JSON.stringify(source, Object.keys(source).sort())).slice(0, 24);
@@ -186,7 +229,7 @@ export async function run(o, single) {
     try {
         for await (const { job } of jobs()) {
             requested++;
-            expected += job.theme === 'both' ? 2 : 1;
+            expected += (job.pages?.length || 1) * (job.theme === 'both' ? 2 : 1);
         }
     } catch (e) {
         usage(e.message);
@@ -208,9 +251,8 @@ export async function run(o, single) {
         usage('输出目录非空，请使用新目录或 --resume');
     if (
         single &&
-        ['light', 'dark'].some((t) =>
-            ['png', 'json'].some((e) => fs.existsSync(dir + '/sample-' + t + '.' + e)),
-        )
+        fs.existsSync(dir) &&
+        fs.readdirSync(dir).some((f) => /^sample-(light|dark)(-p\d+)?\.(png|json)$/.test(f))
     )
         usage('样本已存在');
     let browser = await launch();
@@ -272,18 +314,19 @@ export async function run(o, single) {
                             uses = 0;
                         }
                         const rows = [];
-                        for (const theme of job.theme === 'both' ? ['light', 'dark'] : [job.theme]) {
-                            const data = { ...job, theme };
-                            const result = await timeout(
-                                pages[slot].evaluate(
-                                    async (j) => (await import('/js/render/capture.js')).capture(j),
-                                    data,
-                                ),
-                                runtime.timeoutMs,
-                            );
-                            rows.push(...(await save(dir, cfg, data, i, result, single)));
-                            uses++;
-                        }
+                        for (const part of job.pages || [job])
+                            for (const theme of job.theme === 'both' ? ['light', 'dark'] : [job.theme]) {
+                                const data = { ...part, theme };
+                                const result = await timeout(
+                                    pages[slot].evaluate(
+                                        async (j) => (await import('/js/render/capture.js')).capture(j),
+                                        data,
+                                    ),
+                                    runtime.timeoutMs,
+                                );
+                                rows.push(...(await save(dir, cfg, data, i, result, single)));
+                                uses++;
+                            }
                         if (!single) fs.appendFileSync(log, json({ i, rows }));
                         completed.set(i, rows);
                         if (completed.size % cfg.output.progressEvery === 0)

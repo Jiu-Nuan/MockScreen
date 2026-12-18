@@ -631,6 +631,163 @@
           "maximum": 9007199254740991
         }
       }
+    },
+    "jdBaitiao": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "referenceDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "survey": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "probability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "expandedProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "discountProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "cashbackProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "passwordlessProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "multiOrderProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "installments": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "weights": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "enum": [
+                      "1",
+                      "3",
+                      "6",
+                      "12"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "list": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pagination": {
+              "enum": [
+                "single",
+                "paginate"
+              ]
+            },
+            "types": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "enum": [
+                  "purchase",
+                  "refund",
+                  "repayment",
+                  "preauth",
+                  "mixed"
+                ]
+              },
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "recordRange": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            },
+            "monthRange": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              }
+            },
+            "events": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "enum": [
+                  "purchase",
+                  "refund",
+                  "repayment",
+                  "preauth_freeze",
+                  "preauth_release",
+                  "preauth_capture"
+                ]
+              },
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "allowPartialRows": {
+              "const": false
+            },
+            "autoSummary": {
+              "const": true
+            },
+            "crossYearProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "longTitleProbability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
     }
   }
 }
