@@ -1,0 +1,13 @@
+{
+  "template": "icbc-details",
+  "device": "xiaomi-15",
+  "theme": "both",
+  "card": "0000****1111",
+  "account": "0001****2222",
+  "eventKind": "subsidy",
+  "amount": "206.40",
+  "createdAt": "2025-06-18 14:06:15",
+  "id": "demo-subsidy",
+  "expanded": true,
+  "balanceCents": 28070
+}

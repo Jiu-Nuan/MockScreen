@@ -1,0 +1,44 @@
+{
+  "template": "icbc-list",
+  "device": "xiaomi-15",
+  "theme": "both",
+  "card": "0000****1111",
+  "account": "0001****2222",
+  "headerStyle": "compact",
+  "openingBalanceCents": 10000,
+  "transactions": [
+    {
+      "eventKind": "purchase",
+      "amount": "23.40",
+      "createdAt": "2025-06-15 18:15:12"
+    },
+    {
+      "eventKind": "purchase",
+      "amount": "11.60",
+      "createdAt": "2025-06-14 12:18:27"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "45.20",
+      "createdAt": "2025-06-14 10:01:10",
+      "venue": "示例月付还款"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "29.50",
+      "createdAt": "2025-06-14 09:30:15",
+      "venue": "示例分期还款"
+    },
+    {
+      "eventKind": "repayment",
+      "amount": "1350.20",
+      "createdAt": "2025-06-14 08:10:15",
+      "id": "demo-repay"
+    },
+    {
+      "eventKind": "withdrawal",
+      "amount": "1500.00",
+      "createdAt": "2025-06-14 08:07:38"
+    }
+  ]
+}

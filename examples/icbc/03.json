@@ -1,0 +1,12 @@
+{
+  "template": "icbc-details",
+  "device": "xiaomi-15",
+  "theme": "both",
+  "card": "0000****1111",
+  "account": "0001****2222",
+  "eventKind": "refund",
+  "amount": "26.80",
+  "createdAt": "2025-06-15 11:25:01",
+  "expanded": true,
+  "balanceCents": 62320
+}

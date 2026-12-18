@@ -16,6 +16,20 @@ try {
                 document.querySelector('#template-controls-container').getAttribute('aria-busy') === 'false',
         );
         const amount = p.locator('.control[data-id="amount"]').first();
+        if (template === 'icbc-list') {
+            const panel = p.locator('.icbc-editor');
+            await panel.locator('input[type=file]').setInputFiles('examples/icbc/02.json');
+            await p.waitForFunction(() => document.querySelectorAll('.icbc-editor details').length === 6);
+            await panel.locator('summary').first().click();
+            await panel.getByText('复制', { exact: true }).first().click();
+            await panel.getByText('下一页', { exact: true }).click();
+            assert.match(await panel.innerText(), /本页 1 笔/);
+            await panel.getByText('上一页', { exact: true }).click();
+            await panel.locator('[data-id=headerStyle]').selectOption('banner');
+            await p.selectOption('#theme-select', 'dark');
+            assert.equal(await panel.locator('output').innerText(), '');
+            continue;
+        }
         if (template === 'jd-baitiao-list') {
             const editor = p.locator('.jd-editor');
             await editor.locator('input[accept=".json"]').setInputFiles('examples/jd/07.json');

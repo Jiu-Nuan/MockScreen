@@ -1,0 +1,13 @@
+{
+  "template": "icbc-details",
+  "device": "xiaomi-15",
+  "theme": "both",
+  "card": "0000****1111",
+  "account": "0001****2222",
+  "eventKind": "recharge",
+  "amount": "42.80",
+  "createdAt": "2025-06-19 18:21:10",
+  "id": "demo-topup",
+  "expanded": false,
+  "balanceCents": 55790
+}

@@ -1,0 +1,13 @@
+{
+  "template": "icbc-details",
+  "device": "xiaomi-15",
+  "theme": "both",
+  "card": "0000****1111",
+  "account": "0001****2222",
+  "eventKind": "repayment",
+  "amount": "1350.20",
+  "createdAt": "2025-06-14 08:10:15",
+  "id": "demo-repay",
+  "expanded": true,
+  "balanceCents": 24980
+}
