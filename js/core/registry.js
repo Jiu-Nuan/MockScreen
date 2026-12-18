@@ -140,3 +140,5 @@ for (const [kind, name] of Object.entries({
         themes: { light: 'reference', dark: 'derived' },
     };
 }
+
+for (const t of Object.values(templates)) t.supportsPaymentMethod = true;

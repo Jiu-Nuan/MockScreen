@@ -190,6 +190,17 @@ export function draw(ctx, config, c) {
                 295,
                 top + 214,
             );
+            if (t.showMethod)
+                text(
+                    t.paymentMethod,
+                    295,
+                    top + 306,
+                    26,
+                    sub,
+                    link(t, 'paymentMethod', 'payment_method'),
+                    'left',
+                    260,
+                );
             const w = text(price(t.amountCents), 871, top + 306, 41, ink, primary(t), 'right', 320, true);
             text(
                 closed ? '应付' : mall || t.state === 'used' ? '实付' : '合计',
@@ -285,8 +296,11 @@ export function draw(ctx, config, c) {
         y += 22;
         row('订单编号', t.orderNo + ' ｜ 复制', 'orderNo');
         row('交易快照', '发生争议时可作为判断依据  ›', null);
+        if (!t.expanded && t.showMethod)
+            row(closed ? '拟用方式' : '支付方式', t.paymentMethod, 'paymentMethod');
         if (t.expanded) {
-            if (!closed) row('支付方式', t.paymentMethod + ' ›', 'paymentMethod');
+            if (t.paymentMethod)
+                row(closed ? '拟用方式' : '支付方式', t.paymentMethod + ' ›', 'paymentMethod');
             for (const [key, label] of Object.entries({
                 createdAt: '下单时间',
                 cancelledAt: '订单取消时间',
@@ -335,6 +349,7 @@ export function draw(ctx, config, c) {
             text(title.slice(limit).join(''), 237, 363, 36, ink, 'product', 'left', 465, true);
         text(short(t.unitCents), 862, 314, 30, sub, link(t, 'unitCents', 'unit_price'), 'right');
         text('x' + t.quantity, 862, 368, 30, sub, 'quantity', 'right');
+        if (!sheet && t.showMethod) text(t.paymentMethod, 237, 419, 26, sub, 'paymentMethod', 'left', 316);
         const w = text(short(t.amountCents), 823, 419, 33, ink, primary(t), 'right');
         text('实付', 812 - w, 419, 27, ink, null, 'right');
         text('›', 845, 419, 37, sub);

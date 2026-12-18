@@ -3,6 +3,7 @@ import { generate } from '../../js/core/generator.js';
 import { scenes } from '../../js/core/icbc.js';
 
 const labels = {
+    paymentMethod: '支付方式（可选）',
     merchant: '交易对象',
     bank: '银行名称',
     tail: '模拟卡尾号',
@@ -211,6 +212,7 @@ export function bankEditor(root, template, draw) {
                     'summary',
                     t.createdAt.slice(0, 10) + ' · ' + (feed ? t.merchant : t.summary) + ' · ' + t.amount,
                 );
+            field(box, t, 'paymentMethod');
             for (const k of feed
                 ? ['eventKind', 'merchant', 'amount', 'bank', 'tail', 'cardType', 'createdAt']
                 : [

@@ -170,6 +170,17 @@ export function draw(ctx, config, c, a) {
                     865 - Math.max(w, sw),
                 );
                 text(t.category, 217, top + 164, 37, sub, link('category', 'category'), 'left', 865 - sw);
+                if (t.paymentMethod)
+                    text(
+                        t.paymentMethod,
+                        1124,
+                        top + 232,
+                        34,
+                        sub,
+                        link('paymentMethod', 'payment_method'),
+                        'right',
+                        430,
+                    );
                 const date = t.createdAt.slice(5, 16);
                 const dateW = text(date, 217, top + 232, 38, sub, link('createdAt', 'transaction_time'));
                 if (k === 'purchase')
@@ -234,7 +245,7 @@ export function draw(ctx, config, c, a) {
             row('关联记录', '查看原支付账单', null, { arrow: true });
             y += 70;
             row('退款说明', '退款-' + b.product, 'product');
-            row('退款至', '白条' + b.billMonth.slice(-2) + '月账单', 'billMonth', { arrow: true });
+            row('退款至', b.paymentMethod, 'paymentMethod', { arrow: true });
             row('创建时间', b.createdAt, 'createdAt');
         } else {
             if (repay) {

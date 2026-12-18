@@ -159,11 +159,11 @@ export function douyinJob(
         for (const key of ['address', 'recipient', 'phone', 'coupon', 'orderNo'])
             if (v[key] != null) throw Error('个人信息与编号由系统模拟');
         t.orderNo = serial(t.id, 18);
+        const method = input.paymentMethod || v.paymentMethod;
+        t.paymentMethod = method || (closed ? '' : '支付宝');
+        t.showMethod = Boolean(method);
         if (closed) t.cancelledAt = fmt(start + 120000);
         else {
-            t.paymentMethod = v.paymentMethod || '支付宝';
-            if (!['支付宝', '微信支付', '抖音支付', '银行卡'].includes(t.paymentMethod))
-                throw Error('支付方式无效');
             t.paidAt = fmt(start + 30000);
             if (mall) {
                 t.shippedAt = fmt(start + 86400000);

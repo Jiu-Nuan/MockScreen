@@ -255,7 +255,10 @@ export function jdJob(input, cfg, ctx) {
                     ? { originalAmountCents: integer(v.originalAmountCents, 1) }
                     : {}),
             });
-        if (list) return t;
+        if (list) {
+            t.paymentMethod = input.paymentMethod || v.paymentMethod || '';
+            return t;
+        }
         const purchase = k === 'purchase' || k === 'preauth_capture';
         const merchant =
             v.merchant ||
@@ -272,7 +275,13 @@ export function jdJob(input, cfg, ctx) {
             transactionId: id,
             merchantId: v.merchantId || digits(28),
             expanded,
-            paymentMethod: v.paymentMethod || (repay ? '示例银行储蓄卡 (' + digits(4) + ')' : '白条'),
+            paymentMethod:
+                v.paymentMethod ||
+                (refund
+                    ? '白条' + billMonth.slice(-2) + '月账单'
+                    : repay
+                      ? '示例银行储蓄卡 (' + digits(4) + ')'
+                      : '白条'),
         });
         if (repay || purchase)
             t.discountCents = integer(

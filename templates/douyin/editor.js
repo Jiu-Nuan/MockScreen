@@ -49,6 +49,8 @@ export function orderEditor(root, template, draw) {
     function editable(t) {
         const row = { id: t.id };
         for (const k in labels) if (t[k] != null) row[k] = t[k];
+        if (!t.showMethod && t.paymentMethod === '支付宝' && (t.kind === 'group' || list))
+            row.paymentMethod = '';
         if (t.refundCents && t.refundCents !== t.amountCents) row.refundCents = t.refundCents;
         return row;
     }
@@ -186,13 +188,7 @@ export function orderEditor(root, template, draw) {
                 'createdAt',
             ])
                 field(block, row, k);
-            if (row.state !== 'closed')
-                field(block, row, 'paymentMethod', {
-                    支付宝: '支付宝',
-                    微信支付: '微信支付',
-                    抖音支付: '抖音支付',
-                    银行卡: '银行卡',
-                });
+            field(block, row, 'paymentMethod');
             if (row.state === 'refunded') field(block, row, 'refundedAt');
             if (!list && !mall)
                 field(block, row, 'sheet', {

@@ -118,6 +118,17 @@ export function draw(ctx, config, controls, assets) {
             text('交易对象', 68, y + 308, 31, sub);
             text(t.merchant, 285, y + 310, 31, ink, field(t, 'merchant', 'transaction_title'), 'left', 530);
             text('交易账户', 68, y + 356, 31, sub);
+            if (t.paymentMethod)
+                text(
+                    t.paymentMethod,
+                    811,
+                    y + 176,
+                    28,
+                    sub,
+                    field(t, 'paymentMethod', 'payment_method'),
+                    'right',
+                    470,
+                );
             text(t.account, 285, y + 357, 31, ink, field(t, 'account', 'masked_account'), 'left', 530);
             box(68, y + 413, 748, 1, 0, divider);
             text('查看详情', 68, y + 468, 31, sub);
@@ -283,6 +294,17 @@ export function draw(ctx, config, controls, assets) {
                     muted,
                     field(t, 'createdAt', 'transaction_time'),
                 );
+                if (t.paymentMethod)
+                    text(
+                        t.paymentMethod,
+                        784,
+                        top + 105,
+                        25,
+                        sub,
+                        field(t, 'paymentMethod', 'payment_method'),
+                        'right',
+                        285,
+                    );
                 top += 148;
                 if (i < m.visibleCount - 1) box(64, top, 752, 1, 0, divider);
             }

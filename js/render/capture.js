@@ -145,6 +145,19 @@ export async function capture(job) {
             .join('\n');
     if (template.bill) display.title = annotations.lines[0]?.text;
     const b = job.business;
+    if (['transfer_in', 'redpacket_received'].includes(b.eventKind) && display.status) {
+        const method = b.destination;
+        const [id] = annotations.fieldLinks.status;
+        annotations.fieldLinks.paymentMethod = [id];
+        display.paymentMethod = method;
+        annotations.entities.push({
+            type: 'PAYMENT_METHOD',
+            lineId: id,
+            start: 3,
+            end: 3 + [...method].length,
+            text: method,
+        });
+    }
     const list = !!b.transactions;
     if (list) {
         display.visibleExpenseCents = b.transactions.reduce(
@@ -161,6 +174,7 @@ export async function capture(job) {
             const get = (k) => display['transactions.' + t.id + '.' + k];
             return {
                 id: t.id,
+                paymentMethod: get('paymentMethod'),
                 title: get('merchant') ?? get('summary') ?? get('product'),
                 ...(template.douyin
                     ? {

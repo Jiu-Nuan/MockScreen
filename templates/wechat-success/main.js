@@ -92,6 +92,7 @@ export const template = {
         
         <fieldset>
             <legend>页面内容</legend>
+            <div class="input-group"><label>支付方式（可选）</label><input type="text" class="control" data-id="paymentMethod"></div>
             <div class="input-group"><label>商家名称</label><input type="text" class="control" data-id="merchantName" value="简知"></div>
             <div class="input-group"><label>支付金额</label><input type="text" class="control" data-id="amount" value="4680"></div>
             <div class="input-group checkbox-group">
@@ -171,6 +172,12 @@ export const template = {
         ctx.fillText(amountText, startX + currencyWidth + mc.currencyGap, mc.amountY, undefined, 'amountCents');
 
         // --- 绘制可选的优惠券 (根据用户的 radio 选择) ---
+        if(controls.paymentMethod){
+            ctx.fillStyle=config.colors.subText;
+            ctx.font='40px PingFang';
+            ctx.textAlign='center';
+            ctx.fillText(controls.paymentMethod,config.canvasWidth/2,820,1040,'paymentMethod');
+        }
         const selectedBannerKey = controls.shakeBannerSelection;
         if (selectedBannerKey && selectedBannerKey !== 'none') {
             const bannerAsset = assets[selectedBannerKey];

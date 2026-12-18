@@ -35,6 +35,7 @@ const defaults = {
 };
 function controls(scene) {
     const fields = [...scene.fields];
+    if (!fields.includes('paymentMethod')) fields.push('paymentMethod');
     if (scene.id === 'wechat-payment-refunded') fields.push('paymentNote');
     return (
         '<fieldset data-statusbar-controls><legend>顶部状态栏</legend><input type="time" class="control" data-id="time" value="18:45"><input type="number" min="0" max="100" class="control" data-id="battery" value="80"><!-- ICON_CONTROLS_PLACEHOLDER --></fieldset><fieldset><legend>' +
@@ -44,7 +45,7 @@ function controls(scene) {
             .map(
                 (k) =>
                     '<div class="input-group"><label>' +
-                    labels[k] +
+                    (k === 'paymentMethod' && scene.direction === 'income' ? '收款 / 退款方式' : labels[k]) +
                     '</label><input class="control" data-id="' +
                     k +
                     '" value="' +
@@ -151,7 +152,7 @@ function draw(ctx, p, c, assets, s) {
     }
     if (kind === 'merchant_transfer_in') {
         row('付款商家', c.merchantFullName, 'merchantFullName');
-        row('收款方式', '零钱', 'destination', true);
+        row('收款方式', c.paymentMethod || '零钱', 'paymentMethod', true);
         row('转账时间', c.paidAt, 'paidAt');
         row('付款单号', c.transactionId, 'transactionId');
         row('付款备注', c.note, 'note');
@@ -163,7 +164,9 @@ function draw(ctx, p, c, assets, s) {
         row('交易单号', c.transactionId, 'transactionId');
         row('原订单', '查看原订单', null, true);
     } else {
-        row('当前状态', s.status, 'status');
+        if (kind === 'transfer_in' || kind === 'redpacket_received') {
+            row('当前状态', '已存入' + (c.paymentMethod || '零钱'), 'status');
+        } else row('当前状态', s.status, 'status');
         if (transfer) {
             row('转账说明', c.note, 'note');
             row('转账时间', c.paidAt, 'paidAt');

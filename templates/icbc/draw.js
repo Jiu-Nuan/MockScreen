@@ -205,6 +205,17 @@ export function draw(ctx, config, c) {
                     prev = date;
                 }
                 icon(148, py + 92, t);
+                if (t.paymentMethod)
+                    txt(
+                        t.paymentMethod,
+                        886,
+                        py + 120,
+                        26,
+                        sub,
+                        'right',
+                        link('paymentMethod', 'payment_method'),
+                        319,
+                    );
                 const width = txt(
                     amountText(t),
                     886,
@@ -238,7 +249,7 @@ export function draw(ctx, config, c) {
                     fg,
                     'left',
                     link(t.venue ? 'venue' : 'counterparty'),
-                    665,
+                    t.paymentMethod ? 340 : 665,
                 );
                 const x =
                     206 +
@@ -288,7 +299,8 @@ export function draw(ctx, config, c) {
         }
         row('交易卡号', 'card');
         row('交易账户', 'account');
-        row('交易户名', 'owner');
+        if (b.paymentMethod) row('支付方式', 'paymentMethod');
+        if (!b.paymentMethod || b.owner) row('交易户名', 'owner');
         row('交易时间', 'createdAt');
         row('业务摘要', 'summary', b.summary, blue);
         if (b.detail) row('交易详情', 'detail');

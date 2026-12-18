@@ -116,6 +116,7 @@ export function unionJob(
             throw Error('请使用模拟名称和四位字符串卡尾号');
         t.account = t.bank + (messages ? '银联' + t.cardType : '') + '[' + t.tail + ']';
         if (messages) t.sender = '支付助手';
+        t.paymentMethod = input.paymentMethod || v.paymentMethod || '';
         return t;
     });
     if (input.groupId != null && (typeof input.groupId !== 'string' || !input.groupId.trim()))

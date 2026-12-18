@@ -45,6 +45,15 @@ function timestamp(s) {
 }
 const chinese = (s) => s?.replace(/(\d+)-(\d+)-(\d+)/, '$1年$2月$3日');
 export function generate(input = {}, cfg = {}, index = 0) {
+    // CLI 的显式覆盖优先，外部列表未指定全局值时保留每一笔的渠道。
+    for (const row of [input, ...(Array.isArray(input.transactions) ? input.transactions : [])]) {
+        const value = row?.paymentMethod;
+        if (
+            value != null &&
+            (typeof value !== 'string' || /[\r\n]|\d{7,}/.test(value) || [...value].length > 32)
+        )
+            throw Error('支付方式请填写脱敏短名称');
+    }
     const opts = cfg.dataset || {},
         b = cfg.business || {},
         seed = (opts.seed ?? 42) + ':' + index;
@@ -108,6 +117,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
                 'template',
                 'theme',
                 'groupId',
+                'paymentMethod',
                 'amountCents',
                 'merchantIconSelection',
                 ...(id === 'wechat-payment-refunded' ? ['paymentNote'] : []),
@@ -232,8 +242,12 @@ export function generate(input = {}, cfg = {}, index = 0) {
         business.refundCents = amountCents;
         business.netCents = business.paidAt ? 0 : amountCents;
     }
-    if (['redpacket_received', 'transfer_in', 'merchant_transfer_in'].includes(s.eventKind))
-        business.destination = '零钱';
+    if (['redpacket_received', 'transfer_in', 'merchant_transfer_in'].includes(s.eventKind)) {
+        business.destination = input.paymentMethod || '零钱';
+        business.paymentMethod = business.destination;
+        if (s.eventKind !== 'merchant_transfer_in') business.status = '已存入' + business.destination;
+    }
+    if (input.paymentMethod) business.paymentMethod = input.paymentMethod;
     const a = business;
     const controls = {
         ...a,

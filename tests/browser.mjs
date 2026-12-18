@@ -15,7 +15,32 @@ try {
             () =>
                 document.querySelector('#template-controls-container').getAttribute('aria-busy') === 'false',
         );
+        const method = p.locator('input[data-id="paymentMethod"],input[data-id="methodInput"]').first();
+        assert.ok(await method.count(), template + ' 缺少方式输入框');
+        await method.evaluate((el) => {
+            el.value = '模拟储蓄卡';
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        assert.equal(await method.inputValue(), '模拟储蓄卡');
         const amount = p.locator('.control[data-id="amount"]').first();
+        if (template.startsWith('douyin-')) {
+            const panel = p.locator('.dy-editor');
+            const sample = { 'douyin-list': '08', 'douyin-group': '05', 'douyin-mall': '02' }[template];
+            await panel.locator('input[type=file]').setInputFiles('examples/douyin/' + sample + '.json');
+            await p.waitForFunction(() =>
+                document.querySelector('.dy-editor input[data-id=createdAt]')?.value.endsWith('11:20:10'),
+            );
+            if (template === 'douyin-list') {
+                await panel.getByText('添加订单', { exact: true }).click();
+                await panel.getByText('下一页', { exact: true }).click();
+                assert.equal(await panel.locator('details').count(), 4);
+            } else if (template === 'douyin-group')
+                await panel.locator('[data-id=sheet]').selectOption('refund');
+            else await panel.locator('[data-id=expanded]').uncheck();
+            await p.selectOption('#theme-select', 'dark');
+            assert.equal(await panel.locator('output').innerText(), '');
+            continue;
+        }
         if (['unionpay-list', 'unionpay-messages'].includes(template)) {
             const panel = p.locator('.feed-editor');
             const messages = template === 'unionpay-messages';
@@ -128,12 +153,19 @@ try {
             const j = generate({
                 template,
                 theme,
+                paymentMethod: '模拟储蓄卡',
                 ...(template === 'alipay-success'
                     ? { amount: '16.90', discountCents: 200, paymentMethod: '花呗' }
                     : {}),
             });
             const a = await q.evaluate(async (j) => (await import('/js/render/capture.js')).capture(j), j);
             check({ ...a, business: j.business });
+            const expected = template === 'alipay-success' ? '花呗' : '模拟储蓄卡';
+            for (const v of a.display.transactions || [a.display])
+                assert.ok(
+                    v.paymentMethod?.includes(expected),
+                    template + ' 未显示支付方式 ' + JSON.stringify(v.paymentMethod),
+                );
             const img = sharp(Buffer.from(a.png, 'base64'));
             assert.equal((await img.metadata()).width, a.page.width);
             if (template === 'alipay-success' && theme === 'dark') {

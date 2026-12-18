@@ -291,6 +291,7 @@ export function editor(root, template, draw) {
                 for (const k of [
                     'product',
                     'amount',
+                    'paymentMethod',
                     'category',
                     'createdAt',
                     'quantity',

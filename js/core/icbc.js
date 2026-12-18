@@ -97,6 +97,7 @@ export function icbcJob(
         if (!/^[\w-]+$/.test(key)) throw Error('交易编号无效');
         const t = {
             id: key,
+            paymentMethod: input.paymentMethod || v.paymentMethod || '',
             eventKind,
             summary: v.summary || summary,
             direction,
