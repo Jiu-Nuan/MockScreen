@@ -8,11 +8,23 @@ import { preview, check } from '../dataset/store.js';
 const dir = process.argv[2];
 if (!dir) throw Error('请传入数据集目录');
 const groups = new Map();
-for (const template of Object.keys(templates))
-    for (const theme of ['light', 'dark']) groups.set(template + '-' + theme, []);
-for (const row of readRows(dir)) {
+const manifest = readRows(dir);
+const jdOnly = manifest.every((r) => r.template.startsWith('jd-baitiao-'));
+const active = Object.keys(templates).filter((id) =>
+    jdOnly ? id.startsWith('jd-baitiao-') : manifest.some((r) => r.template === id),
+);
+if (jdOnly)
+    active.splice(
+        active.indexOf('jd-baitiao-list'),
+        1,
+        ...['purchase', 'refund', 'repayment', 'preauth', 'mixed'].map((k) => 'jd-baitiao-list-' + k),
+    );
+for (const template of active) for (const theme of ['light', 'dark']) groups.set(template + '-' + theme, []);
+for (const row of manifest) {
     if (row.id.includes('-aug')) continue;
-    const list = groups.get(row.template + '-' + row.theme);
+    const list = groups.get(
+        row.template + (jdOnly && row.listType ? '-' + row.listType : '') + '-' + row.theme,
+    );
     if (list.length >= 20) continue;
     const a = JSON.parse(fs.readFileSync(path.join(dir, row.annotation)));
     check(a);

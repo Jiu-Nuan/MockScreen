@@ -1,0 +1,14 @@
+{
+    "template": "jd-baitiao-list",
+    "listType": "mixed",
+    "device": "xiaomi-15",
+    "pagination": "paginate",
+    "transactions": [
+        {"id":"p1","eventKind":"purchase","amount":"50.00","createdAt":"2026-12-15 10:00","product":"牛肉面套餐","channel":"delivery"},
+        {"id":"r1","eventKind":"refund","amount":"12.00","createdAt":"2026-12-16 10:00","product":"牛肉面套餐","originalTransactionId":"p1"},
+        {"id":"b1","eventKind":"repayment","amount":"1228.56","createdAt":"2026-12-03 10:00","billMonth":"2026-11"},
+        {"id":"f1","eventKind":"preauth_freeze","amount":"99.00","createdAt":"2025-11-01 10:00","authorizationId":"plus1"},
+        {"id":"u1","eventKind":"preauth_release","amount":"0.00","createdAt":"2026-11-01 10:01","authorizationId":"plus1"},
+        {"id":"c1","eventKind":"preauth_capture","amount":"99.00","createdAt":"2026-11-01 10:00","authorizationId":"plus1"}
+    ]
+}

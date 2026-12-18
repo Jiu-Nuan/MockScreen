@@ -17,10 +17,31 @@ try {
         );
         const amount = p.locator('.control[data-id="amount"]').first();
         if (template === 'jd-baitiao-list') {
-            await p
-                .locator('.jd-editor details')
-                .first()
-                .evaluate((d) => (d.open = true));
+            const editor = p.locator('.jd-editor');
+            await editor.locator('input[accept=".json"]').setInputFiles('examples/jd/07.json');
+            await p.waitForFunction(() => document.querySelectorAll('.jd-editor details').length === 7);
+            await editor.locator('[data-id="pagination"]').selectOption('paginate');
+            await editor.getByText('下一页', { exact: true }).click();
+            assert.match(await editor.innerText(), /本页 1 笔/);
+            await editor.getByText('上一页', { exact: true }).click();
+            await editor.locator('summary').first().click();
+            await editor.getByText('复制', { exact: true }).first().click();
+            assert.equal(await editor.locator('details').count(), 8);
+            await editor.getByText('添加月份', { exact: true }).click();
+            assert.equal(await editor.locator('fieldset').count(), 2);
+            await editor.getByText('删除月份', { exact: true }).last().click();
+            await editor.getByText('恢复自动汇总', { exact: true }).click();
+            await editor.getByText('手动汇总', { exact: true }).click();
+            const [download] = await Promise.all([
+                p.waitForEvent('download'),
+                editor.getByText('导出 JSON', { exact: true }).click(),
+            ]);
+            assert.equal(download.suggestedFilename(), 'jd-baitiao-list.json');
+            for (const mode of ['mixed', 'purchase', 'refund', 'repayment', 'preauth']) {
+                await editor.locator('[data-id="listType"]').selectOption(mode);
+                await p.click('#random-payment-btn');
+                assert.equal(await editor.locator('output').innerText(), '');
+            }
             continue;
         }
         await amount.fill('16.90');

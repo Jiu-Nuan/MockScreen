@@ -18,11 +18,21 @@ try {
     assert.equal(dry.baseImages, 3);
     assert.ok(!fs.existsSync(root + '/dry'));
     assert.equal(cli('list', 'templates').length, 17);
-    const base = ['batch', '--config', 'configs/dataset.yaml', '--count', '12', '--seed', '99'];
+    const base = process.argv.includes('--legacy')
+        ? ['batch', '--config', 'configs/dataset.yaml', '--count', '12', '--seed', '99']
+        : [
+              'batch',
+              '--config',
+              'configs/jd-baitiao.yaml',
+              '--input',
+              'examples/jd-lists.jsonl',
+              '--seed',
+              '99',
+          ];
     const dirs = [root + '/serial', root + '/parallel'];
     for (const [i, dir] of dirs.entries()) {
         const result = cli(...base, '--workers', i ? '4' : '1', '--output', dir);
-        assert.equal(result.completed, 12);
+        assert.equal(result.completed, process.argv.includes('--legacy') ? 12 : 5);
     }
     const rows = readRows(dirs[0]);
     assert.deepEqual(readRows(dirs[1]), rows, '并发改变了输出');
@@ -31,7 +41,7 @@ try {
     fs.writeFileSync(join(dirs[0], rows[0].image), 'broken');
     fs.writeFileSync(log, fs.readFileSync(log, 'utf8').trim().split('\n').slice(0, -1).join('\n') + '\n');
     const resumed = cli(...base, '--resume', '--workers', '2', '--output', dirs[0]);
-    assert.equal(resumed.resumed, 10);
+    assert.equal(resumed.resumed, process.argv.includes('--legacy') ? 10 : 3);
     assert.deepEqual(readRows(dirs[0]), rows);
     assert.equal(cli('dataset', 'validate', dirs[0], '--strict').valid, rows.length);
     console.log('并发、恢复及校验通过');

@@ -1,0 +1,4 @@
+groupId,eventKind,amount,createdAt,product,category,id
+sample-a,purchase,38.50,2026-12-12 08:30:00,全麦面包,食品酒饮,p01
+sample-a,repayment,1200.00,2026-12-03 10:00:00,白条主动还款,白条,b01
+sample-b,preauth_release,0.00,2026-10-02 08:30:00,会员服务,其他,u01
