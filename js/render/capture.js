@@ -176,7 +176,7 @@ export async function capture(job) {
                 id: t.id,
                 paymentMethod: get('paymentMethod'),
                 title: get('merchant') ?? get('summary') ?? get('product'),
-                ...(template.douyin
+                ...(template.pdd || template.douyin
                     ? {
                           product: get('product'),
                           unitPrice: get('unitCents'),
@@ -239,7 +239,7 @@ export async function capture(job) {
             platform,
             theme,
             kind: list ? 'transaction_list' : 'detail',
-            ...(template.douyin
+            ...(template.pdd || template.douyin
                 ? {
                       pageIndex: job.pageIndex,
                       pageCount: job.pageCount,

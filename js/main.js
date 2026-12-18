@@ -155,7 +155,7 @@ function drawCanvas() {
 
     const device = getDeviceById(deviceSelect.value);
     const controls = collectControls();
-    if (template.douyin || template.jd || template.icbc || template.feed)
+    if (template.pdd || template.douyin || template.jd || template.icbc || template.feed)
         Object.assign(controls, currentTemplateModule.editor?.read());
     if (template.bill) controls.merchantIconSelection = currentLoadedAssets.billAvatarKey;
     const assets = { ...currentLoadedAssets, ...getCustomIconImages() };
@@ -279,7 +279,7 @@ async function switchTemplate(templateName) {
         currentTemplateModule = { base: module.template, template };
         if (template.theme !== themeSelect.value) await refreshTheme();
 
-        if (template.douyin)
+        if (template.pdd || template.douyin)
             currentTemplateModule.editor = orderEditor(
                 newContainer.querySelector('.dy-editor'),
                 templateName,

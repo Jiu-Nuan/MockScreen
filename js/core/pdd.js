@@ -35,6 +35,8 @@ export function pddJob(
         throw Error('订单列表输入错误');
     if (list && ((manual && !input.transactions) || input.amount != null || input.amountCents != null))
         throw Error('请逐笔填写列表金额');
+    if (input.groupId != null && !/^[a-zA-Z][\w-]{0,48}$/.test(input.groupId))
+        throw Error('请使用模拟分组标识');
     const count = list ? num(input.transactions?.length ?? input.records ?? 5, 1, 1000) : 1;
     const base = timestamp((input.referenceDate || '2025-04-15') + ' 10:00:00');
     const fmt = (ms) => new Date(ms + 28800000).toISOString().slice(0, 19).replace('T', ' ');
@@ -86,6 +88,7 @@ export function pddJob(
         if (start > combined || combined > shipped || shipped > completed)
             throw Error('拼单、发货或成交时间顺序错误');
         const paymentMethod = input.paymentMethod || v.paymentMethod || '先用后付';
+        if (v.state && v.state !== 'completed') throw Error('拼多多当前仅支持已成交订单');
         const t = {
             id: key,
             asset,
@@ -106,6 +109,8 @@ export function pddJob(
             paidCents: amountCents,
             refundCents: 0,
             paymentMethod,
+            paymentMode: paymentMethod,
+            debitCents: amountCents,
             fundingMethod:
                 paymentMethod === '先用后付'
                     ? input.fundingMethod || v.fundingMethod || '微信支付'

@@ -1,0 +1,9 @@
+version: 1
+dataset: {name: pdd-orders, count: 1000, seed: 42, mode: random}
+templates: {pdd-details: 55, pdd-list: 45}
+devices:
+  weights: {xiaomi-15: 60, huawei-mate-60-pro: 20, iphone-15-pro-max: 20}
+appearance:
+  theme: {strategy: weighted, weights: {light: 70, dark: 30}}
+augmentation: {enabled: true, probability: 0.25}
+output: {directory: ./output/pdd}

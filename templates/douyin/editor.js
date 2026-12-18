@@ -1,7 +1,16 @@
+import { catalog } from '../../js/core/pdd.js';
 import { generate } from '../../js/core/generator.js';
 import { products, states } from '../../js/core/douyin.js';
 
 const labels = {
+    fundingMethod: '实际扣款渠道',
+    carrier: '物流公司',
+    team: '多人团',
+    subsidy: '百亿补贴',
+    assistant: '购后小助手',
+    synced: '同步拼小圈',
+    invoice: '申请发票入口',
+    soldOut: '商品售罄',
     kind: '订单类型',
     state: '交易状态',
     asset: '商品插画',
@@ -38,7 +47,8 @@ function button(p, title, action) {
     return n;
 }
 export function orderEditor(root, template, draw) {
-    const list = template === 'douyin-list',
+    const pdd = template.startsWith('pdd-');
+    const list = template.endsWith('-list'),
         error = el(root, 'output'),
         panel = el(root, 'section'),
         pager = el(root, 'div');
@@ -138,7 +148,8 @@ export function orderEditor(root, template, draw) {
                 delete row.refundCents;
                 if (row.state !== 'closed') row.paymentMethod ??= '支付宝';
             }
-            if (key === 'asset') [row.merchant, row.product, row.spec] = products[row.asset];
+            if (key === 'asset')
+                [row.merchant, row.product, row.spec] = (pdd ? catalog : products)[row.asset];
             update(['state', 'asset', 'kind'].includes(key));
         };
         if (list && ['product', 'createdAt'].includes(key)) node.onchange = () => update(true);
@@ -146,7 +157,7 @@ export function orderEditor(root, template, draw) {
     function build() {
         panel.replaceChildren();
         if (list) {
-            field(panel, input, 'listType', { all: '全部', ...kinds });
+            if (!pdd) field(panel, input, 'listType', { all: '全部', ...kinds });
             field(panel, input, 'pagination', { single: '单屏', paginate: '完整分页' });
         }
         const rows = list
@@ -154,29 +165,40 @@ export function orderEditor(root, template, draw) {
             : [input];
         for (const row of rows) {
             const block = el(panel, list ? 'details' : 'fieldset');
-            el(block, list ? 'summary' : 'legend', row.product + ' · ' + states[row.state]);
             const mall = row.kind === 'mall';
-            if (list) field(block, row, 'kind', kinds);
-            field(
-                block,
-                row,
-                'state',
-                Object.fromEntries(
-                    Object.entries(states).filter(([k]) =>
-                        mall ? ['completed', 'closed'].includes(k) : k !== 'closed',
+            if (pdd) {
+                el(block, list ? 'summary' : 'legend', row.product + ' · 交易成功');
+                field(
+                    block,
+                    row,
+                    'asset',
+                    Object.fromEntries(Object.entries(catalog).map(([key, v]) => [key, v[1]])),
+                );
+            } else {
+                el(block, list ? 'summary' : 'legend', row.product + ' · ' + states[row.state]);
+
+                if (list) field(block, row, 'kind', kinds);
+                field(
+                    block,
+                    row,
+                    'state',
+                    Object.fromEntries(
+                        Object.entries(states).filter(([k]) =>
+                            mall ? ['completed', 'closed'].includes(k) : k !== 'closed',
+                        ),
                     ),
-                ),
-            );
-            field(
-                block,
-                row,
-                'asset',
-                Object.fromEntries(
-                    (mall ? ['coat', 'shoe', 'snack'] : ['coffee', 'noodles', 'fitness', 'fries']).map(
-                        (k) => [k, products[k][1]],
+                );
+                field(
+                    block,
+                    row,
+                    'asset',
+                    Object.fromEntries(
+                        (mall ? ['coat', 'shoe', 'snack'] : ['coffee', 'noodles', 'fitness', 'fries']).map(
+                            (k) => [k, products[k][1]],
+                        ),
                     ),
-                ),
-            );
+                );
+            }
             for (const k of [
                 'merchant',
                 'product',
@@ -189,18 +211,28 @@ export function orderEditor(root, template, draw) {
             ])
                 field(block, row, k);
             field(block, row, 'paymentMethod');
-            if (row.state === 'refunded') field(block, row, 'refundedAt');
-            if (!list && !mall)
-                field(block, row, 'sheet', {
-                    none: '无',
-                    order: '订单信息',
-                    ...(row.state === 'refunded' ? { refund: '退款详情' } : {}),
-                });
-            for (const k of [
-                ...(mall ? ['recommended', 'flagship'] : []),
-                ...(list ? ['rating', 'live'] : mall ? ['expanded'] : []),
-            ])
-                field(block, row, k);
+            if (pdd) {
+                for (const k of [
+                    'fundingMethod',
+                    'team',
+                    'subsidy',
+                    ...(list ? ['assistant'] : ['expanded', 'soldOut', 'carrier', 'synced', 'invoice']),
+                ])
+                    field(block, row, k);
+            } else {
+                if (row.state === 'refunded') field(block, row, 'refundedAt');
+                if (!list && !mall)
+                    field(block, row, 'sheet', {
+                        none: '无',
+                        order: '订单信息',
+                        ...(row.state === 'refunded' ? { refund: '退款详情' } : {}),
+                    });
+                for (const k of [
+                    ...(mall ? ['recommended', 'flagship'] : []),
+                    ...(list ? ['rating', 'live'] : mall ? ['expanded'] : []),
+                ])
+                    field(block, row, k);
+            }
             if (list) {
                 button(block, '复制', () => {
                     input.transactions.push({ ...row, id: 'sim-' + seed() });
