@@ -142,3 +142,16 @@ for (const [kind, name] of Object.entries({
 }
 
 for (const t of Object.values(templates)) t.supportsPaymentMethod = true;
+
+for (const kind of ['list', 'details']) {
+    const id = 'pdd-' + kind;
+    templates[id] = {
+        id,
+        platform: 'pdd',
+        name: kind === 'list' ? '我的订单' : '订单详情',
+        eventKind: 'purchase',
+        supportsPaymentMethod: true,
+        fields: kind === 'list' ? ['transactions'] : ['merchant', 'product', 'amount', 'paymentMethod'],
+        themes: { light: 'reference', dark: 'derived' },
+    };
+}

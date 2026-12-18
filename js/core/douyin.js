@@ -1,5 +1,5 @@
 // 相同模拟订单在列表、详情和弹层使用同一组虚构编号。
-function serial(key, length) {
+export function serial(key, length) {
     let n = 2166136261;
     for (const ch of key) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
     return Array.from({ length }, () => {

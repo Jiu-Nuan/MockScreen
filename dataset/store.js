@@ -1,3 +1,4 @@
+import { pddPrice } from '../js/core/pdd.js';
 import { orderTotals, price } from '../js/core/douyin.js';
 import { unionAmount } from '../js/core/unionpay.js';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ export function atomic(file, data) {
 }
 export function check(a) {
     const { page: p, annotations: n, business: b } = a;
-    if (p.platform === 'douyin') {
+    if (['douyin', 'pdd'].includes(p.platform)) {
         for (const t of b.transactions || [b]) {
             if (
                 t.unitCents * t.quantity + t.shippingCents - t.discountCents !== t.amountCents ||
@@ -39,19 +40,20 @@ export function check(a) {
         for (const [i, t] of b.transactions.entries()) {
             const row = n.rows[i],
                 v = a.display.transactions[i],
-                totals =
-                    p.platform === 'douyin'
-                        ? orderTotals(t)
-                        : ['icbc', 'unionpay'].includes(p.platform)
-                          ? bankContribution(t)
-                          : contribution(t.eventKind, t.amountCents);
+                totals = ['douyin', 'pdd'].includes(p.platform)
+                    ? orderTotals(t)
+                    : ['icbc', 'unionpay'].includes(p.platform)
+                      ? bankContribution(t)
+                      : contribution(t.eventKind, t.amountCents);
             if (
                 ids.has(t.id) ||
                 t.id !== row.transactionId ||
                 v.id !== t.id ||
                 v.amount !==
-                    (p.platform === 'douyin'
-                        ? price(t.amountCents)
+                    (['douyin', 'pdd'].includes(p.platform)
+                        ? p.platform === 'pdd'
+                            ? pddPrice(t.amountCents)
+                            : price(t.amountCents)
                         : p.platform === 'unionpay'
                           ? unionAmount(t, b.messages)
                           : amountText(t)) ||

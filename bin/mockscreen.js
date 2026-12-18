@@ -73,6 +73,7 @@ for (const name of ['generate', 'batch']) {
         'merchant',
         'counterparty',
         'payment-method',
+        'funding-method',
         'discount-cents',
         'group-id',
         'records',

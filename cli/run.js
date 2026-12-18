@@ -169,6 +169,7 @@ export async function run(o, single) {
             'merchant',
             'counterparty',
             'paymentMethod',
+            'fundingMethod',
             'discountCents',
             'groupId',
             'listType',
@@ -201,6 +202,7 @@ export async function run(o, single) {
                 o.input?.endsWith('.csv') &&
                 [
                     'douyin-list',
+                    'pdd-list',
                     'icbc-list',
                     'jd-baitiao-list',
                     'unionpay-list',
