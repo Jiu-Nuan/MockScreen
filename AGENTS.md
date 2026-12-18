@@ -4,9 +4,10 @@
 
 MockScreen is a static web app for creating mock payment screenshots. Start with `index.html` for the page layout, `css/style.css` for shared styles, and `js/main.js` for application setup.
 
-- Keep device definitions in `js/devices.js`, status bar rendering in `js/statusbar.js`, and icon selection rules in `js/statusbar-presets.js`.
-- Group payment screens by provider and screen type under `templates/`, following names like `wechat-success-night` and `unionpay-details`.
-- Store shared images in `icons/` and typefaces in `fonts/`. Keep automated checks in `tests/`.
+- Use the registry platform names in paths: `wechat`, `alipay`, `unionpay`, `jd-baitiao`, `icbc`, `douyin`, `pdd`, and `taobao`. Keep cross-app material at a directory root, such as `configs/dataset.yaml`, `docs/cli.md`, `docs/dataset.md`, and `templates/_shared/`.
+- Put app-specific material under its app: dataset presets in `configs/<app>/`, guides in `docs/<app>/README.md`, samples in `examples/<app>/<screen>/`, and screens in `templates/<app>/<screen>/main.js`. App-only shared code belongs in `templates/<app>/_shared/`; theme variants stay beside their screen, for example `templates/wechat/success/night/`.
+- Keep template IDs as `<app>-<screen>`. `js/core/registry.js` owns platform prefixes and resolves screen paths through `templatePath()` and `loadTemplate()`; do not add flat `templates/<template-id>/` directories.
+- Keep device definitions in `js/devices.js`, status bar rendering in `js/statusbar.js`, and icon selection rules in `js/statusbar-presets.js`. Store shared images in `icons/` and typefaces in `fonts/`. Keep automated checks in `tests/`.
 
 ## Local Development and Deployment
 

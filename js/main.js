@@ -1,6 +1,7 @@
-import { orderEditor } from '../templates/douyin/editor.js';
-import { bankEditor } from '../templates/icbc/editor.js';
-import { editor } from '../templates/jd-baitiao/editor.js';
+import { loadTemplate } from './core/registry.js';
+import { orderEditor } from '../templates/_shared/order-editor.js';
+import { bankEditor } from '../templates/_shared/bank-editor.js';
+import { editor } from '../templates/jd-baitiao/_shared/editor.js';
 /**
  * @file 主应用程序逻辑
  * @description
@@ -257,8 +258,7 @@ async function switchTemplate(templateName) {
 
         templateControlsContainer.innerHTML = `<p>正在加载模板: ${templateName}...</p>`;
 
-        const modulePath = `../templates/${templateName}/main.js`;
-        const module = await import(modulePath);
+        const module = await loadTemplate(templateName);
         if (!newContainer.isConnected) return;
         const template = themed(module.template, templateName, themeSelect.value);
 

@@ -19,7 +19,7 @@ reports 目录提供质量统计、错误、重复记录和 HTML 框选预览。
 ## 扩展模板
 
 1. 在 js/core/registry.js 注册模板 ID、业务类型、方向、状态、字段与双主题校准状态。在 index.html 增加一个选项。
-2. 添加 templates/模板名/main.js。微信账单复用 makeBill 和共享布局。独立页面导出 template，包含 config、assets、getControlsHTML、draw。控件使用 data-id，状态栏单独提供 data-statusbar-controls 与图标占位符。
+2. 添加 `templates/<app>/<screen>/main.js`，目录中的 app 使用注册表平台名，页面路径由 `templatePath()` 解析。应用内共用代码放 `templates/<app>/_shared/`，跨应用共用代码放 `templates/_shared/`。微信账单复用 makeBill 和共享布局。独立页面导出 template，包含 config、assets、getControlsHTML、draw。控件使用 data-id，状态栏单独提供 data-statusbar-controls 与图标占位符。
 3. 使用 config.palette 选择颜色。资产相对站点根目录定位。状态栏前景与主题分开。可在 js/themes/index.js 覆盖品牌背景和字体。
 4. 通过共享生成器注入业务参数和随机源。绘制业务文字时向 ctx.fillText 追加第五个参数作为字段名。用 null 明确装饰文本。每个换行片段单独绘制，并检查日期、金额正负号和可见范围。
 5. 使用 node --test、node tests/browser.mjs 检查静态资源、业务逻辑、Web 控件和 CLI 渲染。对两种主题执行设备截图对照。私有截图、原始交易编号及可识别头像不得作为测试夹具提交。
@@ -35,14 +35,14 @@ node tests/audit.mjs ./output
 
 浏览器测试覆盖 58 种模板和主题组合，另将转账页相同输入的 Web PNG 与 CLI PNG 做逐字节对比。CLI 集成测试在临时目录检查 1 和 4 个并发任务、损坏文件恢复、部分完成日志和外部输入。最后一条从已生成的数据集中对每种组合抽取 20 张原始图，检查字段完整性与编号换行，更新 reports/preview.html。每种组合少于 20 张时该项会失败。
 
-京东白条列表使用 v2 和逐行金额关联。详情仍兼容 v1，预授权解冻允许零金额。详见[多笔交易与月份汇总](jd-baitiao.md)。原有单笔模板的并发恢复回归可用 `node tests/cli.mjs --legacy` 单独运行。
+京东白条列表使用 v2 和逐行金额关联。详情仍兼容 v1，预授权解冻允许零金额。详见[多笔交易与月份汇总](./jd-baitiao/README.md)。原有单笔模板的并发恢复回归可用 `node tests/cli.mjs --legacy` 单独运行。
 
-[工行模板](icbc.md)区分账户余额与统计收支。工行列表不显示月汇总数字，按日共享日期标签。
+[工行模板](./icbc/README.md)区分账户余额与统计收支。工行列表不显示月汇总数字，按日共享日期标签。
 
-[云闪付交易记录与支付消息](unionpay-lists.md)分别支持带符号的按月流水和无符号的通知卡片。
+[云闪付交易记录与支付消息](./unionpay/README.md)分别支持带符号的按月流水和无符号的通知卡片。
 
-[抖音订单](douyin.md)保留应付、实付、优惠、运费、退款金额及推荐价格的不同角色。
+[抖音订单](./douyin/README.md)保留应付、实付、优惠、运费、退款金额及推荐价格的不同角色。
 
-[拼多多订单](pdd.md)支持先用后付与实际扣款渠道分开标注。
+[拼多多订单](./pdd/README.md)支持先用后付与实际扣款渠道分开标注。
 
-[淘宝购物及闪购](taobao.md)区分关闭、取消和实际付款，并将推荐区价格单独标注。
+[淘宝购物及闪购](./taobao/README.md)区分关闭、取消和实际付款，并将推荐区价格单独标注。

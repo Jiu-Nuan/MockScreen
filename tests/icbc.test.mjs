@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
-const fixture = (i) => JSON.parse(readFileSync(new URL('../examples/icbc/0' + i + '.json', import.meta.url)));
+const fixture = exampleFor('icbc');
 test('九份示例的主题切换和列表详情共享同一笔业务', () => {
     for (let i = 1; i <= 9; i++) {
         const input = fixture(i),

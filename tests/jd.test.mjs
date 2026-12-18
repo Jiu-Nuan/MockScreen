@@ -1,12 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
 import { linkedGroups, amountText } from '../js/core/jd.js';
-const example = (n) =>
-    JSON.parse(
-        readFileSync(new URL('../examples/jd/' + String(n).padStart(2, '0') + '.json', import.meta.url)),
-    );
+const example = exampleFor('jd-baitiao');
 test('11 个布局固定数据可重放，详情展开只影响可见字段', () => {
     for (let n = 1; n <= 11; n++) {
         const input = example(n);

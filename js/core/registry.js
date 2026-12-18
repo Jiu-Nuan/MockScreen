@@ -167,3 +167,14 @@ for (const [kind, name] of Object.entries({ shopping: '购物详情', flash: '�
         themes: { light: 'reference', dark: kind === 'flash' ? 'derived' : 'reference' },
     };
 }
+
+// 使用完整的平台前缀，兼容 jd-baitiao 等带连字符的应用名。
+export function templatePath(id) {
+    const { platform } = templates[id] ?? {};
+    if (!platform || !id.startsWith(platform + '-')) throw Error('未知模板 ' + id);
+    return 'templates/' + platform + '/' + id.slice(platform.length + 1) + '/main.js';
+}
+
+export function loadTemplate(id) {
+    return import(new URL('../../' + templatePath(id), import.meta.url).href);
+}

@@ -25,7 +25,7 @@ mockscreen list merchants
 mockscreen list payment-methods
 mockscreen describe template wechat-transfer-in
 mockscreen generate --template wechat-success --merchant 星槐咖啡 --amount 38.50 --theme dark --output ./out/coffee
-mockscreen generate --input examples/transaction.json --mode manual --output ./out/meal
+mockscreen generate --input examples/alipay/success/default.json --mode manual --output ./out/meal
 mockscreen generate --template wechat-transfer-in --counterparty 小林 --amount 150 --theme both --seed 42 --output ./out/pair
 ```
 
@@ -41,8 +41,8 @@ mockscreen config validate local.yaml
 mockscreen batch --config local.yaml --count 100 --dry-run
 mockscreen batch --config local.yaml --count 100 --output ./out/set
 mockscreen batch --config local.yaml --count 100 --output ./out/set --resume
-mockscreen batch --input examples/refund.jsonl --output ./out/refund
-mockscreen batch --input examples/transfers.csv --output ./out/transfers
+mockscreen batch --input examples/wechat/refund/default.jsonl --output ./out/refund
+mockscreen batch --input examples/wechat/transfer/default.csv --output ./out/transfers
 mockscreen dataset validate ./out/set --strict
 mockscreen dataset stats ./out/set --json
 mockscreen dataset preview ./out/set --count 100

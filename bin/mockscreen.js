@@ -46,10 +46,11 @@ program
             if (!fs.statSync(folder).isDirectory()) throw Error('输出路径不是目录');
             fs.accessSync(folder, fs.constants.W_OK);
             await p.evaluate(async (ids) => {
+                const { loadTemplate } = await import('/js/core/registry.js');
                 const { resources } = await import('/js/render/renderer.js');
                 const { themed } = await import('/js/themes/index.js');
                 for (const id of ids) {
-                    const { template } = await import('/templates/' + id + '/main.js');
+                    const { template } = await loadTemplate(id);
                     for (const theme of ['light', 'dark']) await resources(themed(template, id, theme));
                 }
             }, Object.keys(templates));

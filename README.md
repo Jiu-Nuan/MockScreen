@@ -2,7 +2,7 @@
 
 **双主题支付截图编辑器与命令行合成数据工具。**
 
-[淘宝购物及闪购](docs/taobao.md) · [拼多多订单](docs/pdd.md) · [抖音订单](docs/douyin.md) · [云闪付列表](docs/unionpay-lists.md) · [工商银行收支](docs/icbc.md) · [京东白条和多笔列表](docs/jd-baitiao.md) · [CLI 安装和命令](docs/cli.md) · [批量配置](configs/dataset.yaml) · [标注协议与模板开发](docs/dataset.md)
+[淘宝购物及闪购](./docs/taobao/README.md) · [拼多多订单](./docs/pdd/README.md) · [抖音订单](./docs/douyin/README.md) · [云闪付列表](./docs/unionpay/README.md) · [工商银行收支](./docs/icbc/README.md) · [京东白条和多笔列表](./docs/jd-baitiao/README.md) · [CLI 安装和命令](./docs/cli.md) · [批量配置](./configs/dataset.yaml) · [标注协议与模板开发](./docs/dataset.md)
 
 Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwright，支持 JSON、JSONL、CSV 输入、固定随机种子、配对主题、标注、增强和断点恢复。
 
@@ -66,7 +66,7 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 │   ├── serial.js                # 账单测试单号生成
 │   ├── unionpay-template.js     # 云闪付成功页和详情页的共享逻辑
 │   └── utils.js                 # 通用绘图工具
-├── templates/                   # 微信、支付宝、云闪付、京东白条、工商银行、抖音、拼多多、淘宝的二十九个业务模板
+├── templates/<app>/<screen>/    # 按应用和页面分组的二十九个业务模板
 ├── tests/                       # 机型兼容性和站点子路径检查
 └── index.html                   # 页面入口
 ```
@@ -76,7 +76,7 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 *   **图标兼容性**：iOS、Android 和品牌专用图标仅在兼容机型下可见、可添加；通用、第三方应用和自定义图标不受限制。手动覆盖状态栏样式不会改变机型归属。第三方应用位于图标库末尾。
 *   **随机设置**：“随机状态栏”只改变时间、电量、充电状态及适配机型的常用图标，并在左侧随机放入 1–2 个不重复的第三方应用图标（刘海样式放 1 个；极简、隐藏不放）。“随机支付页面元素”只改变当前模板适用的示例商户、金额、付款方式和页面选项，不覆盖手填的账单注释。
 
-*   **素材**：补充了店铺头像、VoLTE / VoWiFi 等矢量状态图标，以及抖音、小红书、高德地图、京东、云闪付等 11 个国内应用图标。图标库不再显示 Google 服务和 Chrome。详见[素材说明](icons/domestic/SOURCES.md)。
+*   **素材**：补充了店铺头像、VoLTE / VoWiFi 等矢量状态图标，以及抖音、小红书、高德地图、京东、云闪付等 11 个国内应用图标。图标库不再显示 Google 服务和 Chrome。详见[素材说明](./icons/domestic/SOURCES.md)。
 
 *   **分辨率**：画布尺寸直接使用所选机型的物理分辨率，例如 iPhone 15 Pro Max 为 1290 × 2796，小米 15 为 1200 × 2670。
 *   **状态栏高度**：机型信息栏显示当前预设高度。常见 iPhone 预设为 20–54 pt；安卓的 24–30 dp 是按品牌配置的近似值。

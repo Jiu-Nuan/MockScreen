@@ -5,7 +5,14 @@ import { generate } from '../js/core/generator.js';
 import { unionAmount } from '../js/core/unionpay.js';
 import { linkedGroups } from '../js/core/jd.js';
 const sample = (k) =>
-    JSON.parse(readFileSync(new URL('../examples/unionpay/' + k + '.json', import.meta.url)));
+    JSON.parse(
+        readFileSync(
+            new URL(
+                '../examples/unionpay/' + (k === 'records' ? 'list' : k) + '/default.json',
+                import.meta.url,
+            ),
+        ),
+    );
 test('交易记录按日期分段，月汇总独立且同额交易不去重', () => {
     const input = sample('records'),
         job = generate(input);

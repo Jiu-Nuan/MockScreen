@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generate, cents } from '../js/core/generator.js';
-import { templates } from '../js/core/registry.js';
+import { templates, loadTemplate } from '../js/core/registry.js';
 import { themed } from '../js/themes/index.js';
 test('所有业务模板都有两种主题，并保留旧版别名', async () => {
     assert.equal(Object.keys(templates).length, 29);
     for (const id of Object.keys(templates)) {
-        const { template } = await import('../templates/' + id + '/main.js');
+        const { template } = await loadTemplate(id);
         for (const theme of ['light', 'dark']) {
             const page = themed(template, id, theme);
             assert.ok(page.config.palette.primary);

@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
 import { cardHeight, taobaoPrice } from '../js/core/taobao.js';
-const fixture = (i) =>
-    JSON.parse(readFileSync(new URL('../examples/taobao/0' + i + '.json', import.meta.url)));
+const fixture = exampleFor('taobao');
 test('购物和闪购双主题复用订单；列表与详情共享标识和金额', () => {
     for (let i = 1; i <= 9; i++) {
         const v = fixture(i);

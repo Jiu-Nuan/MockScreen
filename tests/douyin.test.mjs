@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
 import { cardHeight } from '../js/core/douyin.js';
-const sample = (i) =>
-    JSON.parse(readFileSync(new URL('../examples/douyin/0' + i + '.json', import.meta.url)));
+const sample = exampleFor('douyin');
 test('关闭订单有应付金额，但没有实付和现金支出', () => {
     const t = generate(sample(2)).business;
     assert.equal(t.amountCents, t.unitCents * t.quantity + t.shippingCents - t.discountCents);

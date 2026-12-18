@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { exampleFor } from './fixtures.mjs';
 import { generate } from '../js/core/generator.js';
 import { height } from '../js/core/pdd.js';
-const fixture = (i) => JSON.parse(readFileSync(new URL('../examples/pdd/0' + i + '.json', import.meta.url)));
+const fixture = exampleFor('pdd');
 test('列表与详情的订单、实付、模拟编号可关联，先用后付保留独立扣款方式', () => {
     const list = generate(fixture(4));
     assert.deepEqual(

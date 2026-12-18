@@ -1,7 +1,7 @@
 import { themed } from '../themes/index.js';
 import { resources, render } from './renderer.js';
 import { getDeviceById } from '../devices.js';
-import { templates } from '../core/registry.js';
+import { templates, loadTemplate } from '../core/registry.js';
 // 行框使用实际字形度量，先处理 maxWidth 压缩，再转换到物理像素。
 function record(ctx, job, assets, height, result) {
     const { width, height: H } = ctx.canvas;
@@ -130,7 +130,7 @@ function record(ctx, job, assets, height, result) {
 }
 export async function capture(job) {
     const { template: id, theme, controls, device, status } = job;
-    const { template: base } = await import('../../templates/' + id + '/main.js');
+    const { template: base } = await loadTemplate(id);
     const template = themed(base, id, theme);
     const assets = await resources(template, status.foreground);
     const canvas = document.querySelector('canvas');

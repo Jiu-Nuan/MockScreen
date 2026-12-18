@@ -1,3 +1,4 @@
+import { examplePath } from './fixtures.mjs';
 import { launch, openPage } from '../cli/browser.js';
 import { generate } from '../js/core/generator.js';
 import { templates } from '../js/core/registry.js';
@@ -26,7 +27,7 @@ try {
         if (template.startsWith('taobao-')) {
             const panel = p.locator('.dy-editor');
             const example = { 'taobao-list': '02', 'taobao-shopping': '08', 'taobao-flash': '04' }[template];
-            await panel.locator('input[type=file]').setInputFiles('examples/taobao/' + example + '.json');
+            await panel.locator('input[type=file]').setInputFiles(examplePath('taobao', example));
             await p.waitForFunction(() =>
                 document.querySelector('.dy-editor input[data-id=createdAt]')?.value.includes('12:15:00'),
             );
@@ -44,9 +45,7 @@ try {
         if (template.startsWith('pdd-')) {
             const panel = p.locator('.dy-editor');
             const list = template === 'pdd-list';
-            await panel
-                .locator('input[type=file]')
-                .setInputFiles('examples/pdd/' + (list ? '04' : '02') + '.json');
+            await panel.locator('input[type=file]').setInputFiles(examplePath('pdd', list ? '04' : '02'));
             await p.waitForFunction(() =>
                 document.querySelector('.dy-editor input[data-id=createdAt]')?.value.endsWith('12:20:30'),
             );
@@ -67,7 +66,7 @@ try {
         if (template.startsWith('douyin-')) {
             const panel = p.locator('.dy-editor');
             const sample = { 'douyin-list': '08', 'douyin-group': '05', 'douyin-mall': '02' }[template];
-            await panel.locator('input[type=file]').setInputFiles('examples/douyin/' + sample + '.json');
+            await panel.locator('input[type=file]').setInputFiles(examplePath('douyin', sample));
             await p.waitForFunction(() =>
                 document.querySelector('.dy-editor input[data-id=createdAt]')?.value.endsWith('11:20:10'),
             );
@@ -87,7 +86,7 @@ try {
             const messages = template === 'unionpay-messages';
             await panel
                 .locator('input[type=file]')
-                .setInputFiles('examples/unionpay/' + (messages ? 'messages' : 'records') + '.json');
+                .setInputFiles('examples/unionpay/' + (messages ? 'messages' : 'list') + '/default.json');
             await p.waitForFunction(() =>
                 document.querySelector('.feed-editor summary')?.innerText.includes('2025-07'),
             );
@@ -105,7 +104,7 @@ try {
         }
         if (template === 'icbc-list') {
             const panel = p.locator('.icbc-editor');
-            await panel.locator('input[type=file]').setInputFiles('examples/icbc/02.json');
+            await panel.locator('input[type=file]').setInputFiles('examples/icbc/list/02-compact.json');
             await p.waitForFunction(() => document.querySelectorAll('.icbc-editor details').length === 6);
             await panel.locator('summary').first().click();
             await panel.getByText('复制', { exact: true }).first().click();
@@ -119,7 +118,9 @@ try {
         }
         if (template === 'jd-baitiao-list') {
             const editor = p.locator('.jd-editor');
-            await editor.locator('input[accept=".json"]').setInputFiles('examples/jd/07.json');
+            await editor
+                .locator('input[accept=".json"]')
+                .setInputFiles('examples/jd-baitiao/list/07-purchase-history.json');
             await p.waitForFunction(() => document.querySelectorAll('.jd-editor details').length === 7);
             await editor.locator('[data-id="pagination"]').selectOption('paginate');
             await editor.getByText('下一页', { exact: true }).click();

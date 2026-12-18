@@ -14,7 +14,14 @@ function cli(...args) {
     return JSON.parse(stdout).result;
 }
 try {
-    const dry = cli('batch', '--input', 'examples/transfers.csv', '--dry-run', '--output', root + '/dry');
+    const dry = cli(
+        'batch',
+        '--input',
+        'examples/wechat/transfer/default.csv',
+        '--dry-run',
+        '--output',
+        root + '/dry',
+    );
     assert.equal(dry.baseImages, 3);
     assert.ok(!fs.existsSync(root + '/dry'));
     assert.equal(cli('list', 'templates').length, 29);
@@ -23,9 +30,9 @@ try {
         : [
               'batch',
               '--config',
-              'configs/jd-baitiao.yaml',
+              'configs/jd-baitiao/dataset.yaml',
               '--input',
-              'examples/jd-lists.jsonl',
+              'examples/jd-baitiao/list/modes.jsonl',
               '--seed',
               '99',
           ];
@@ -46,7 +53,7 @@ try {
     assert.equal(cli('dataset', 'validate', dirs[0], '--strict').valid, rows.length);
     console.log('并发、恢复及校验通过');
     const dir = root + '/refund';
-    cli('batch', '--input', 'examples/refund.jsonl', '--output', dir);
+    cli('batch', '--input', 'examples/wechat/refund/default.jsonl', '--output', dir);
     const linked = readRows(dir);
     assert.equal(linked.length, 4);
     assert.equal(new Set(linked.map((r) => r.groupId)).size, 1);
@@ -54,7 +61,7 @@ try {
     const example = cli(
         'generate',
         '--input',
-        'examples/transaction.json',
+        'examples/alipay/success/default.json',
         '--mode',
         'manual',
         '--output',
