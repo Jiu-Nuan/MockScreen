@@ -1,0 +1,14 @@
+{
+  "template": "douyin-group",
+  "id": "sim-15",
+  "kind": "group",
+  "asset": "noodles",
+  "state": "refunded",
+  "unitCents": 2130,
+  "discountCents": 0,
+  "createdAt": "2025-05-15 11:20:10",
+  "rating": false,
+  "sheet": "none",
+  "theme": "both",
+  "device": "xiaomi-15"
+}

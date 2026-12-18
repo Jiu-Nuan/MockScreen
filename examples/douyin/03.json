@@ -1,0 +1,14 @@
+{
+  "template": "douyin-group",
+  "id": "sim-12",
+  "kind": "group",
+  "asset": "coffee",
+  "state": "completed",
+  "unitCents": 1280,
+  "discountCents": 205,
+  "createdAt": "2025-05-12 11:20:10",
+  "rating": false,
+  "sheet": "none",
+  "theme": "both",
+  "device": "xiaomi-15"
+}

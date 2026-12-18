@@ -1,0 +1,39 @@
+{
+  "template": "douyin-list",
+  "transactions": [
+    {
+      "id": "sim-21",
+      "kind": "group",
+      "asset": "coffee",
+      "state": "used",
+      "unitCents": 1650,
+      "discountCents": 450,
+      "createdAt": "2025-05-21 11:20:10",
+      "rating": true,
+      "flagship": true
+    },
+    {
+      "id": "sim-20",
+      "kind": "group",
+      "asset": "coffee",
+      "state": "completed",
+      "unitCents": 1340,
+      "discountCents": 120,
+      "createdAt": "2025-05-20 11:20:10",
+      "rating": true
+    },
+    {
+      "id": "sim-19",
+      "kind": "mall",
+      "asset": "snack",
+      "state": "completed",
+      "unitCents": 4150,
+      "discountCents": 0,
+      "createdAt": "2025-05-19 11:20:10",
+      "rating": false,
+      "live": true
+    }
+  ],
+  "theme": "both",
+  "device": "xiaomi-15"
+}

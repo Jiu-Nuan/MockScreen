@@ -1,0 +1,14 @@
+{
+  "template": "douyin-mall",
+  "id": "sim-13",
+  "kind": "mall",
+  "asset": "shoe",
+  "state": "closed",
+  "unitCents": 28000,
+  "discountCents": 3500,
+  "createdAt": "2025-05-13 11:20:10",
+  "rating": false,
+  "sheet": "none",
+  "theme": "both",
+  "device": "xiaomi-15"
+}

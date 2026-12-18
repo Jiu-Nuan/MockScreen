@@ -1,0 +1,16 @@
+{
+  "template": "douyin-mall",
+  "id": "sim-16",
+  "kind": "mall",
+  "asset": "coat",
+  "state": "completed",
+  "unitCents": 21600,
+  "discountCents": 3800,
+  "createdAt": "2025-05-16 11:20:10",
+  "rating": false,
+  "recommended": true,
+  "flagship": false,
+  "sheet": "none",
+  "theme": "both",
+  "device": "xiaomi-15"
+}

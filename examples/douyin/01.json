@@ -1,0 +1,38 @@
+{
+  "template": "douyin-list",
+  "transactions": [
+    {
+      "id": "sim-11",
+      "kind": "group",
+      "asset": "fries",
+      "state": "completed",
+      "unitCents": 1560,
+      "discountCents": 0,
+      "createdAt": "2025-05-11 11:20:10",
+      "rating": false,
+      "shippingCents": 200
+    },
+    {
+      "id": "sim-10",
+      "kind": "group",
+      "asset": "fitness",
+      "state": "refunded",
+      "unitCents": 1350,
+      "discountCents": 0,
+      "createdAt": "2025-05-10 11:20:10",
+      "rating": false
+    },
+    {
+      "id": "sim-9",
+      "kind": "group",
+      "asset": "noodles",
+      "state": "completed",
+      "unitCents": 2500,
+      "discountCents": 120,
+      "createdAt": "2025-05-09 11:20:10",
+      "rating": true
+    }
+  ],
+  "theme": "both",
+  "device": "xiaomi-15"
+}
