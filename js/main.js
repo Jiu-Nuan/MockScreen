@@ -10,6 +10,7 @@ import {render,resources} from './render/renderer.js';
 const themeSelect=document.querySelector('#theme-select');
 import { getRandomStatusPreset, randomInt } from './statusbar-presets.js';
 import { randomizePaymentFields } from './payment-random.js';
+import {generate} from './core/generator.js';
 import { initializeBankPicker } from './bank-picker.js';
 import {
     STATUS_BAR_STYLES,
@@ -361,7 +362,16 @@ randomStatusBarBtn.addEventListener('click', () => {
 
 randomPaymentBtn.addEventListener('click', () => {
     if(document.querySelector("#random-theme").checked){themeSelect.value=Math.random()<0.5?"dark":"light"; refreshTheme();}
-    batchControlChanges(() => randomizePaymentFields(templateControlsContainer));
+    batchControlChanges(() => {
+        const {controls}=generate({template:templateSelect.value},{dataset:{seed:crypto.getRandomValues(new Uint32Array(1))[0]}});
+        if(!currentTemplateModule.template.bill)randomizePaymentFields(templateControlsContainer);
+        for(const elem of templateControlsContainer.querySelectorAll('.control[data-id]')){
+            const key=elem.dataset.id;
+            if(controls[key]==null||['file','radio'].includes(elem.type))continue;
+            if(elem.type==='checkbox')elem.checked=controls[key];
+            else elem.value=controls[key];
+        }
+    });
 });
 
 downloadBtn.addEventListener('click', () => {
