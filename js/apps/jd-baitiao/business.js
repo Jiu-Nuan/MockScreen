@@ -15,6 +15,7 @@ export const events = {
     preauth_release: '预授权解冻成功',
     preauth_capture: '交易成功',
 };
+const statuses = new Set([...Object.values(events), '待支付', '支付失败', '已撤销']);
 export const defaults = {
     referenceDate: '2026-12-19',
     survey: { probability: 0.8 },
@@ -145,6 +146,7 @@ export function jdJob(input, cfg, ctx) {
             hold = k.startsWith('preauth_'),
             repay = k === 'repayment',
             refund = k === 'refund';
+        if (v.status != null && !statuses.has(v.status)) throw Error('无效订单状态');
         if (manual && (!v.createdAt || (v.amount == null && v.amountCents == null)))
             throw Error('手动模式需要时间和金额');
         const n =
@@ -196,7 +198,7 @@ export function jdJob(input, cfg, ctx) {
         const t = {
             id,
             eventKind: k,
-            status: events[k],
+            status: v.status || events[k],
             direction: summaryContribution.expenseCents ? 'expense' : refund ? 'income' : 'neutral',
             summaryContribution,
             amountCents: n,

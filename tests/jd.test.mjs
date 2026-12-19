@@ -16,6 +16,16 @@ test('11 个布局固定数据可重放，详情展开只影响可见字段', ()
     assert.equal(open.orders.length, 2);
     assert.equal(amountText(generate(example(3)).business), '1,228.56');
 });
+test('订单详情支持待支付、支付失败和已撤销状态', () => {
+    for (const status of ['待支付', '支付失败', '已撤销']) {
+        const job = generate({ template: 'jd-baitiao-purchase', amount: '16.80', status });
+        assert.equal(job.business.status, status);
+        assert.equal(job.business.amountCents, 1680);
+    }
+    assert.throws(() =>
+        generate({ template: 'jd-baitiao-purchase', amount: '16.80', status: '未知' }),
+    );
+});
 test('月卡保留完整汇总，分页从完整交易开始，不孤立月份标题', () => {
     for (const n of [2, 6, 7]) {
         const input = example(n),
