@@ -31,6 +31,20 @@ export function unionJob(
 ) {
     const messages = id === 'unionpay-messages',
         manual = cfg.dataset?.mode === 'manual';
+    let amountLayout;
+    if (Object.hasOwn(input, 'amountLayout')) {
+        const layout = input.amountLayout;
+        if (
+            !messages ||
+            !layout ||
+            !['left', 'center', 'right'].includes(layout.align) ||
+            !Number.isInteger(layout.size) ||
+            layout.size < 28 ||
+            layout.size > 52
+        )
+            throw Error('消息金额布局无效');
+        amountLayout = { align: layout.align, size: layout.size };
+    }
     const pagination = input.pagination || 'single';
     if (!['single', 'paginate'].includes(pagination) || input.amount != null || input.amountCents != null)
         throw Error('请使用 single 或 paginate 并逐笔指定金额');
@@ -148,7 +162,7 @@ export function unionJob(
             pageCount: all.length,
             groupId: input.groupId || 'union-' + seed,
             business,
-            controls: { data: business },
+            controls: { data: business, ...(amountLayout ? { amountLayout } : {}) },
             status: { styleId: 'none', leftTargets: [], rightTargets: [] },
         };
     });

@@ -104,14 +104,15 @@ export function draw(ctx, config, controls, assets) {
             for (let j = 0; j < 3; j++) box(775 + j * 15, y + 64, 7, 7, 4, ink);
             box(68, y + 120, 748, 1, 0, divider);
             text(t.status, 68, y + 178, 35, sub, field(t, 'status', 'transaction_status'));
+            const layout = controls.amountLayout ?? { align: 'center', size: 37 };
             text(
                 unionAmount(t, true),
-                443,
+                { left: 68, center: 443, right: 811 }[layout.align],
                 y + 243,
-                37,
+                layout.size,
                 accent,
                 field(t, 'amountCents', 'transaction_amount'),
-                'center',
+                layout.align,
                 730,
                 true,
             );

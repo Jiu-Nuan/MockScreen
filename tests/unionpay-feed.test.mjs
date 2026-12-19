@@ -66,3 +66,17 @@ test('只接受四位尾号，拒绝未脱敏长数字和重复编号', () => {
     assert.throws(() => generate({ ...input, transactions: [{ merchant: '0'.repeat(16) }] }));
     assert.throws(() => generate({ ...input, transactions: [{ id: 'a' }, { id: 'a' }] }));
 });
+
+test('消息金额布局不改变业务数据和种子，并拒绝越界配置', () => {
+    const input = { template: 'unionpay-messages', records: 3, globalIndex: 9 };
+    const original = generate(input);
+    const amountLayout = { align: 'left', size: 46 };
+    const variant = generate({ ...input, amountLayout });
+    assert.deepEqual(variant.ledger, original.ledger);
+    assert.equal(variant.seed, original.seed);
+    assert.deepEqual(variant.pages[0].controls.amountLayout, amountLayout);
+    assert.ok(!('amountLayout' in variant.business));
+    for (const invalid of [null, {}, { align: 'top', size: 32 }, { align: 'left', size: 99 }])
+        assert.throws(() => generate({ ...input, amountLayout: invalid }), /金额布局/);
+    assert.throws(() => generate({ ...input, template: 'unionpay-list', amountLayout }), /金额布局/);
+});

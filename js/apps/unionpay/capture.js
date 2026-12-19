@@ -15,5 +15,10 @@ export function after({ b, annotations }) {
 }
 
 export function page({ b, job }) {
-    return { pageIndex: job.pageIndex, pageCount: job.pageCount, view: b.messages ? 'messages' : 'records' };
+    return {
+        pageIndex: job.pageIndex,
+        pageCount: job.pageCount,
+        view: b.messages ? 'messages' : 'records',
+        ...(job.controls?.amountLayout ? { amountLayout: job.controls.amountLayout } : {}),
+    };
 }
