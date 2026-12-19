@@ -52,3 +52,5 @@ node tests/audit.mjs ./output
 外部 JSONL 可给每行指定非负安全整数 globalIndex。相同版本、配置和种子下，该值代替批内序号派生随机流。请同时指定稳定 groupId。manifest 序号和文件名仍为批内位置。
 
 跨并发重放时可设置 `MOCKSCREEN_SOFTWARE_CANVAS=1` 禁用加速 2D Canvas。该选项进入任务签名。不同浏览器、字体或驱动仍可能改变像素，释放原图前要对照摘要。
+
+`batch --replay` 在内存中完成绘制与标注检查，输出独立的 replay.jsonl，每行包含批内 index、imageSha256 与 label。不落第二套图片，不创建训练清单或恢复日志。请使用空目录，该选项不能与 --resume 同用。原始 batch 任务仍保留原有校验与恢复行为。

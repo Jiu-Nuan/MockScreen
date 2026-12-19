@@ -26,6 +26,17 @@ try {
         JSON.stringify(first)].join('\n') + '\n');
     cli('batch', '--input', two, '--workers', '2', '--seed', '7919', '--output', root + '/two');
     assert.equal(readRows(root + '/ink')[0].imageSha256, readRows(root + '/two')[1].imageSha256);
+    const replay = root + '/replay';
+    cli('batch', '--input', two, '--workers', '1', '--seed', '7919', '--replay', '--output', replay);
+    const verified = fs.readFileSync(join(replay, 'replay.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    const originals = readRows(root + '/two');
+    assert.equal(verified.length, originals.length);
+    for (const [i, r] of verified.entries()) {
+        assert.equal(r.imageSha256, originals[i].imageSha256);
+        assert.deepEqual(r.label, JSON.parse(fs.readFileSync(join(root + '/two', originals[i].annotation))));
+    }
+    for (const name of ['images', 'annotations', 'manifest.jsonl', '.state'])
+        assert.ok(!fs.existsSync(join(replay, name)));
     const dry = cli(
         'batch',
         '--input',

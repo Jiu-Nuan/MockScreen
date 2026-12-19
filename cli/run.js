@@ -264,6 +264,7 @@ export async function run(o, single) {
     } catch (e) {
         usage(e.message);
     }
+    if (o.replay && (single || o.resume)) usage('重放校验使用独立目录，不能续写数据集');
     if (!requested) usage('没有输入记录');
     const dry = {
         requested,
@@ -288,7 +289,7 @@ export async function run(o, single) {
     let browser = await launch();
     const pages = [];
     try {
-        if (!single) {
+        if (!single && !o.replay) {
             const files = fingerprint();
             const env = {
                 files,
@@ -355,10 +356,10 @@ export async function run(o, single) {
                                     ),
                                     runtime.timeoutMs,
                                 );
-                                rows.push(...(await save(dir, cfg, data, i, result, single)));
+                                rows.push(...(await save(dir, cfg, data, i, result, single, o.replay)));
                                 uses++;
                             }
-                        if (!single) fs.appendFileSync(log, json({ i, rows }));
+                        if (!single && !o.replay) fs.appendFileSync(log, json({ i, rows }));
                         completed.set(i, rows);
                         if (completed.size % cfg.output.progressEvery === 0)
                             console.error(completed.size + '/' + requested);
@@ -376,6 +377,13 @@ export async function run(o, single) {
         await Promise.all(Array.from({ length: Math.min(requested, runtime.workers) }, (_, i) => worker(i)));
         if (single && errors.length) throw Error(errors[0].error);
         if (single) return { dir, images: completed.get(0) };
+        if (o.replay) {
+            if (errors.length || completed.size !== requested) throw Error('重放记录不完整');
+            const records = [...completed.keys()].sort((a, b) => a - b).flatMap((i) => completed.get(i));
+            fs.mkdirSync(dir, { recursive: true });
+            atomic(path.join(dir, 'replay.jsonl'), records.map(json).join(''));
+            return { dir, completed: completed.size, images: records.length };
+        }
         const result = finish(dir, completed, errors, cfg);
         atomic(dir + '/reports/retries.jsonl', retries.map(json).join(''));
         if (result.failed || result.rejected) process.exitCode = 3;

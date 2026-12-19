@@ -99,7 +99,7 @@ function groups(g, c) {
     const r = random('split:' + g)();
     return r < c.train ? 'train' : r < c.train + c.validation ? 'validation' : 'synthetic-test';
 }
-export async function save(dir, cfg, job, index, capture, single) {
+export async function save(dir, cfg, job, index, capture, single, replay = false) {
     const { png, ...data } = capture;
     const sampleId =
         (single ? 'sample' : 'ms-' + String(index + 1).padStart(8, '0')) +
@@ -123,6 +123,10 @@ export async function save(dir, cfg, job, index, capture, single) {
         single ? null : cfg.augmentation,
     )) {
         check(label);
+        if (replay) {
+            rows.push({ index, imageSha256: hash(image), label });
+            continue;
+        }
         const shard = String(Math.floor(index / cfg.output.shardSize)).padStart(6, '0');
         const file = label.sampleId + '.' + ext,
             meta = label.sampleId + '.json';

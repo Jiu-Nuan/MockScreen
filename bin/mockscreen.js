@@ -97,7 +97,7 @@ for (const name of ['generate', 'batch']) {
     ])
         cmd.option('--' + key + ' <value>');
     cmd.option('--excluded').option('--expanded').option('--orders-expanded').option('--survey');
-    if (name === 'batch') cmd.option('--count <number>').option('--resume');
+    if (name === 'batch') cmd.option('--count <number>').option('--resume').option('--replay', '仅重绘并输出标注和图片摘要');
     cmd.action(async (o) => print(await run({ ...o, ...program.opts() }, name === 'generate')));
 }
 const conf = program.command('config');
