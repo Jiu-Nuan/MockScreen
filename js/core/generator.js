@@ -37,6 +37,12 @@ function timestamp(s) {
     return ms;
 }
 export function generate(input = {}, cfg = {}, index = 0) {
+    if (Object.hasOwn(input, 'globalIndex')) {
+        const { globalIndex, ...fields } = input;
+        if (!Number.isSafeInteger(globalIndex) || globalIndex < 0) throw Error('无效 globalIndex');
+        index = globalIndex;
+        input = fields;
+    }
     // CLI 的显式覆盖优先，外部列表未指定全局值时保留每一笔的渠道。
     for (const row of [input, ...(Array.isArray(input.transactions) ? input.transactions : [])]) {
         const value = row?.paymentMethod;

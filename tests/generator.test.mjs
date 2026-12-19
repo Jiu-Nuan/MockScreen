@@ -69,3 +69,13 @@ test('全额退还不会将历史负向支出改成正向收款', () => {
     assert.equal(business.netCents, 0);
     assert.throws(() => generate({ ...input, refundedAt: '2026-12-01 08:00:01' }));
 });
+
+test('全局索引跨分片复用相同随机流并拒绝无效索引', () => {
+    for (const template of Object.keys(templates)) {
+        const row = { template, globalIndex: 999999 };
+        assert.deepEqual(generate(row, {}, 0), generate({ template }, {}, 999999));
+        assert.deepEqual(generate(row, {}, 42), generate(row, {}, 0));
+    }
+    for (const globalIndex of [-1, null, 1.5, '1', 2 ** 53])
+        assert.throws(() => generate({ globalIndex }), /globalIndex/);
+});
