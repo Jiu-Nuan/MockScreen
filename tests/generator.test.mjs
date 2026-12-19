@@ -27,6 +27,13 @@ test('切换主题、设备不改变业务内容，按序号重放随机流', ()
         );
     }
 });
+test('所有业务记录都保留人民币币种真值', () => {
+    for (const template of Object.keys(templates)) {
+        const { business } = generate({ template }, {}, 99);
+        for (const row of [business, ...(business.transactions || [])])
+            if (Number.isSafeInteger(row.amountCents)) assert.equal(row.currency, 'CNY');
+    }
+});
 test('金额、时间与场景约束拒绝无效数据', () => {
     assert.equal(cents('0.01'), 1);
     for (const value of ['0', '-10', '0.001', 'Infinity', '3元']) assert.throws(() => cents(value));

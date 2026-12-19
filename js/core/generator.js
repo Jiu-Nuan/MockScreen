@@ -84,7 +84,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
             : getRandomStatusPreset(model, styleId, bar);
     const app = apps[s.platform];
     if (!app?.generate) throw Error('应用未提供生成器 ' + s.platform);
-    return app.generate(input, cfg, {
+    const job = app.generate(input, cfg, {
         opts,
         b,
         seed,
@@ -103,4 +103,10 @@ export function generate(input = {}, cfg = {}, index = 0) {
         status,
         template: s,
     });
+    // 当前全部模板均以人民币记账；没有单列币种控件的页面仍须在业务真值中保留币种。
+    for (const row of [job.business, ...(job.business.transactions || [])]) {
+        if (!Number.isSafeInteger(row?.amountCents)) continue;
+        if (row.currency == null || row.currency === '人民币') row.currency = 'CNY';
+    }
+    return job;
 }
