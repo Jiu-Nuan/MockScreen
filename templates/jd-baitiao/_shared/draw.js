@@ -123,7 +123,8 @@ export function draw(ctx, config, c, a) {
                     top = y + 268 + i * 314,
                     k = t.eventKind;
                 if (i) box(178, top, 984, 2, 0, line);
-                ctx.beginRecord?.(t.id, 76, top, 1048, 314);
+                // 右对齐锚点为 1124，Windows 数字字形的实际墨迹可能向右伸出数像素。
+                ctx.beginRecord?.(t.id, 76, top, 1054, 314);
                 const link = (key, role) => ({
                     key: 'transactions.' + t.id + '.' + key,
                     transactionId: t.id,

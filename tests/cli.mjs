@@ -14,6 +14,12 @@ function cli(...args) {
     return JSON.parse(stdout).result;
 }
 try {
+    const probe = join(root, 'overhang.jsonl');
+    fs.writeFileSync(probe, JSON.stringify({
+        template: 'jd-baitiao-list', globalIndex: 7, groupId: 'probe', records: 4,
+        months: 1, listType: 'mixed', device: 'xiaomi-15', theme: 'weighted',
+    }) + '\n');
+    assert.equal(cli('batch', '--input', probe, '--seed', '7919', '--output', root + '/ink').images, 1);
     const dry = cli(
         'batch',
         '--input',
