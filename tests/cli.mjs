@@ -20,6 +20,12 @@ try {
         months: 1, listType: 'mixed', device: 'xiaomi-15', theme: 'weighted',
     }) + '\n');
     assert.equal(cli('batch', '--input', probe, '--seed', '7919', '--output', root + '/ink').images, 1);
+    const two = join(root, 'reverse.jsonl');
+    const first = JSON.parse(fs.readFileSync(probe, 'utf8'));
+    fs.writeFileSync(two, [JSON.stringify({ ...first, globalIndex: 23, groupId: 'other' }),
+        JSON.stringify(first)].join('\n') + '\n');
+    cli('batch', '--input', two, '--workers', '2', '--seed', '7919', '--output', root + '/two');
+    assert.equal(readRows(root + '/ink')[0].imageSha256, readRows(root + '/two')[1].imageSha256);
     const dry = cli(
         'batch',
         '--input',

@@ -296,6 +296,7 @@ export async function run(o, single) {
                 node: process.version,
                 platform: process.platform,
                 chromium: browser.version(),
+                softwareCanvas: process.env.MOCKSCREEN_SOFTWARE_CANVAS === '1',
                 input: o.input ? await inputHash(o.input) : null,
             };
             const signature = hash(json({ ...env, cfg: { ...cfg, runtime: null }, explicit }));

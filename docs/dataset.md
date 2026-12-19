@@ -50,3 +50,5 @@ node tests/audit.mjs ./output
 [淘宝购物及闪购](./taobao/README.md)区分关闭、取消和实际付款，并将推荐区价格单独标注。
 
 外部 JSONL 可给每行指定非负安全整数 globalIndex。相同版本、配置和种子下，该值代替批内序号派生随机流。请同时指定稳定 groupId。manifest 序号和文件名仍为批内位置。
+
+跨并发重放时可设置 `MOCKSCREEN_SOFTWARE_CANVAS=1` 禁用加速 2D Canvas。该选项进入任务签名。不同浏览器、字体或驱动仍可能改变像素，释放原图前要对照摘要。

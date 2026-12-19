@@ -6,6 +6,8 @@ export function launch() {
     const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
     return chromium.launch({
         timeout: 120000,
+        // 固定 Canvas 光栅化后端，降低不同并发下细小字形和边缘像素漂移。
+        args: process.env.MOCKSCREEN_SOFTWARE_CANVAS === '1' ? ['--disable-accelerated-2d-canvas'] : [],
         executablePath:
             process.env.MOCKSCREEN_BROWSER ||
             (!existsSync(chromium.executablePath()) && existsSync(chrome) ? chrome : undefined),
