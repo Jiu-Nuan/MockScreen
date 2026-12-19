@@ -104,7 +104,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
         template: s,
     });
     // 当前全部模板均以人民币记账；没有单列币种控件的页面仍须在业务真值中保留币种。
-    for (const row of [job.business, ...(job.business.transactions || [])]) {
+    for (const row of [job.business, ...(job.business.transactions || []), ...(job.ledger || [])]) {
         if (!Number.isSafeInteger(row?.amountCents)) continue;
         if (row.currency == null || row.currency === '人民币') row.currency = 'CNY';
     }
