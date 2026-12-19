@@ -6,9 +6,9 @@
 
 Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwright，支持 JSON、JSONL、CSV 输入、固定随机种子、配对主题、标注、增强和断点恢复。
 
-[![部署平台](https://img.shields.io/badge/deployment-github.io-blue?logo=github)](https://zhaochengw.github.io/MockScreen/)
+[![部署平台](https://img.shields.io/badge/deployment-github.io-blue?logo=github)](https://jiu-nuan.github.io/MockScreen/)
 [![许可证: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![GitHub 语言数量](https://img.shields.io/github/languages/count/YANXIAOXIH/MockScreen)](https://github.com/YANXIAOXIH/MockScreen)
+[![GitHub 语言数量](https://img.shields.io/github/languages/count/Jiu-Nuan/MockScreen)](https://github.com/Jiu-Nuan/MockScreen)
 
 ---
 
@@ -18,7 +18,7 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 
 您可以随时通过以下链接访问 `MockScreen` 的最新版本：
 
-**[https://zhaochengw.github.io/MockScreen/](https://zhaochengw.github.io/MockScreen/)**
+**[https://jiu-nuan.github.io/MockScreen/](https://jiu-nuan.github.io/MockScreen/)**
 
 ## 🚀 主要功能
 
@@ -99,7 +99,7 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 
 1. 在 `MockScreen` 仓库的 **Settings → Pages** 中，将 **Source** 设为 **GitHub Actions**。
 2. 将代码推送到 `main`，或在 **Actions → Deploy GitHub Pages** 中手动运行。工作流先运行 `node --test`，随后发布入口与运行所需的静态资源；无需安装依赖或构建前端。
-3. 发布成功后，打开 <https://zhaochengw.github.io/MockScreen/>。图片、字体和模板模块使用相对路径，兼容 `/MockScreen/` 项目子路径。
+3. 发布成功后，打开 <https://jiu-nuan.github.io/MockScreen/>。图片、字体和模板模块使用相对路径，兼容 `/MockScreen/` 项目子路径。
 
 
 ## 🛠️ 本地开发
@@ -108,7 +108,7 @@ Web 编辑器继续使用静态页面。命令行使用 Node.js 22 和 Playwrigh
 
 1.  **克隆仓库**
     ```powershell
-    git clone 'https://github.com/zhaochengw/MockScreen.git'
+    git clone 'https://github.com/Jiu-Nuan/MockScreen.git'
     ```
 
 2.  **进入项目目录**
