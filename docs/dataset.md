@@ -54,3 +54,5 @@ node tests/audit.mjs ./output
 跨并发重放时可设置 `MOCKSCREEN_SOFTWARE_CANVAS=1` 禁用加速 2D Canvas。该选项进入任务签名。不同浏览器、字体或驱动仍可能改变像素，释放原图前要对照摘要。
 
 `batch --replay` 在内存中完成绘制与标注检查，输出独立的 replay.jsonl，每行包含批内 index、imageSha256 与 label。不落第二套图片，不创建训练清单或恢复日志。请使用空目录，该选项不能与 --resume 同用。原始 batch 任务仍保留原有校验与恢复行为。
+
+`batch --max-image-bytes 1610612736 --min-free-bytes 21474836480` 为当前生成目录设置图片写入上限并检查磁盘余量。恢复时计入已有图片；原子替换期间原文件与临时文件同时计费。超限后可增加预算再用原配方 --resume，预算参数不改变样本内容。多任务共享磁盘时由调用方分配各任务额度。

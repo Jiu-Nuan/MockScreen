@@ -99,7 +99,34 @@ function groups(g, c) {
     const r = random('split:' + g)();
     return r < c.train ? 'train' : r < c.train + c.validation ? 'validation' : 'synthetic-test';
 }
-export async function save(dir, cfg, job, index, capture, single, replay = false) {
+export function imageBudget(dir, max, reserve = 0) {
+    if (max === undefined && !reserve) return atomic;
+    const limit = Number(max ?? Number.MAX_SAFE_INTEGER);
+    const floor = Number(reserve);
+    if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(floor) || floor < 0)
+        throw Error('图片预算无效');
+    const root = path.join(dir, 'images');
+    let used = 0;
+    if (fs.existsSync(root)) {
+        for (const name of fs.readdirSync(root, { recursive: true })) {
+            const entry = fs.lstatSync(path.join(root, name));
+            if (entry.isFile()) used += entry.size;
+        }
+    }
+    // 同一进程所有页面共用计数器，检查到落盘之间不能有 await。
+    return (file, bytes) => {
+        const old = fs.existsSync(file) ? fs.statSync(file).size : 0;
+        if (used + bytes.length > limit)
+            throw Object.assign(Error('超过活动图片预算'), { code: 'IMAGE_BUDGET' });
+        const { bavail, bsize } = fs.statfsSync(dir);
+        if (bavail * bsize - bytes.length < floor)
+            throw Object.assign(Error('剩余空间低于保留余量'), { code: 'IMAGE_BUDGET' });
+        atomic(file, bytes);
+        used += bytes.length - old;
+    };
+}
+
+export async function save(dir, cfg, job, index, capture, single, replay = false, writeImage = atomic) {
     const { png, ...data } = capture;
     const sampleId =
         (single ? 'sample' : 'ms-' + String(index + 1).padStart(8, '0')) +
@@ -166,7 +193,7 @@ export async function save(dir, cfg, job, index, capture, single, replay = false
                       cashback: !!a.business.cashbackCents,
                   }),
         };
-        atomic(path.join(dir, row.image), image);
+        writeImage(path.join(dir, row.image), image);
         atomic(path.join(dir, row.annotation), json(label));
         rows.push(row);
     }

@@ -12,7 +12,7 @@ import { generate } from '../js/core/generator.js';
 import { apps, templates } from '../js/core/registry.js';
 import { DEVICES } from '../js/devices.js';
 import { root, openPage, launch } from './browser.js';
-import { atomic, hash, json, intact, finish, save, preview } from '../dataset/store.js';
+import { atomic, hash, json, intact, finish, save, preview, imageBudget } from '../dataset/store.js';
 export const example = fs.readFileSync(root + 'configs/dataset.yaml', 'utf8');
 export function usage(msg) {
     throw Object.assign(Error(msg), { exitCode: 2 });
@@ -286,6 +286,7 @@ export async function run(o, single) {
         fs.readdirSync(dir).some((f) => /^sample-(light|dark)(-p\d+)?\.(png|json)$/.test(f))
     )
         usage('样本已存在');
+    const writeImage = imageBudget(dir, o.maxImageBytes, o.minFreeBytes);
     let browser = await launch();
     const pages = [];
     try {
@@ -356,7 +357,7 @@ export async function run(o, single) {
                                     ),
                                     runtime.timeoutMs,
                                 );
-                                rows.push(...(await save(dir, cfg, data, i, result, single, o.replay)));
+                                rows.push(...(await save(dir, cfg, data, i, result, single, o.replay, writeImage)));
                                 uses++;
                             }
                         if (!single && !o.replay) fs.appendFileSync(log, json({ i, rows }));
@@ -365,6 +366,7 @@ export async function run(o, single) {
                             console.error(completed.size + '/' + requested);
                         break;
                     } catch (e) {
+                        if (e.code === 'IMAGE_BUDGET') throw e;
                         console.error('样本', i, '重试', retry, e.message);
                         retries.push({ index: i, retry, error: e.message });
                         await pages[slot]?.close().catch(() => {});
