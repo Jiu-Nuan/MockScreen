@@ -132,11 +132,7 @@ export function draw(ctx, config, c, a) {
                     value: t[key],
                 });
                 icon(t, 76, top + 59, 102);
-                const status = {
-                    repayment: '已还款至' + t.billMonth.slice(-2) + '月账单',
-                    preauth_freeze: '服务到期后扣款',
-                    refund: '退款成功',
-                }[k];
+                const status = t.status;
                 const w = text(
                     amountText(t),
                     1124,
@@ -155,7 +151,7 @@ export function draw(ctx, config, c, a) {
                           top + 164,
                           37,
                           red,
-                          link(k === 'repayment' ? 'billMonth' : 'status', 'row_status'),
+                          link('status', 'row_status'),
                           'right',
                       )
                     : 0;
