@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generate, cents } from '../js/core/generator.js';
 import { templates, loadTemplate } from '../js/core/registry.js';
 import { themed } from '../js/themes/index.js';
+import { linkedGroups } from '../js/core/groups.js';
 test('所有业务模板都有两种主题，并保留旧版别名', async () => {
     assert.equal(Object.keys(templates).length, 29);
     for (const id of Object.keys(templates)) {
@@ -85,4 +86,55 @@ test('全局索引跨分片复用相同随机流并拒绝无效索引', () => {
     }
     for (const globalIndex of [-1, null, 1.5, '1', 2 ** 53])
         assert.throws(() => generate({ globalIndex }), /globalIndex/);
+});
+
+test('对照配方共享视觉种子并剥离语义覆盖元数据', () => {
+    const base = {
+        template: 'wechat-details',
+        merchant: '测试商户',
+        amount: '27.90',
+        transactionId: 'test-1',
+        merchantId: 'test-2',
+    };
+    const paid = generate(
+        { ...base, globalIndex: 10, seedIndex: 100, contrast: { axis: 'time' }, timeLabel: '支付时间' },
+        {},
+        3,
+    );
+    const created = generate(
+        { ...base, globalIndex: 11, seedIndex: 100, contrast: { axis: 'time' }, timeLabel: '创建时间' },
+        {},
+        4,
+    );
+    assert.equal(paid.seed, created.seed);
+    assert.deepEqual(paid.business, created.business);
+    assert.equal(paid.controls.timeLabel, '支付时间');
+    assert.equal(created.controls.timeLabel, '创建时间');
+    assert.deepEqual(templates['wechat-details'].optionalFields, ['timeLabel']);
+    assert.throws(() => generate({ ...base, seedIndex: -1 }), /seedIndex/);
+    assert.throws(() => generate({ ...base, contrast: [] }), /contrast/);
+    assert.throws(() => generate({ template: 'alipay-success', timeLabel: '支付时间' }));
+});
+
+test('对照样本复用交易号时不会触发同页链接冲突', () => {
+    const groups = linkedGroups();
+    groups.add(
+        0,
+        {
+            groupId: 'contrast-1',
+            contrast: { axis: 'event' },
+            transactions: [{ id: 'same', eventKind: 'purchase', amountCents: 100 }],
+        },
+        { ledger: [{ id: 'same', eventKind: 'purchase', amountCents: 100 }] },
+    );
+    groups.add(
+        1,
+        {
+            groupId: 'contrast-2',
+            contrast: { axis: 'event' },
+            transactions: [{ id: 'same', eventKind: 'refund', amountCents: 100 }],
+        },
+        { ledger: [{ id: 'same', eventKind: 'refund', amountCents: 100 }] },
+    );
+    assert.deepEqual(groups.finish(), ['contrast-1', 'contrast-2']);
 });

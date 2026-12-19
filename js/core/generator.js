@@ -37,10 +37,24 @@ function timestamp(s) {
     return ms;
 }
 export function generate(input = {}, cfg = {}, index = 0) {
+    let visualIndex = index;
     if (Object.hasOwn(input, 'globalIndex')) {
         const { globalIndex, ...fields } = input;
         if (!Number.isSafeInteger(globalIndex) || globalIndex < 0) throw Error('无效 globalIndex');
         index = globalIndex;
+        visualIndex = index;
+        input = fields;
+    }
+    if (Object.hasOwn(input, 'seedIndex')) {
+        const { seedIndex, ...fields } = input;
+        if (!Number.isSafeInteger(seedIndex) || seedIndex < 0) throw Error('无效 seedIndex');
+        visualIndex = seedIndex;
+        input = fields;
+    }
+    if (Object.hasOwn(input, 'contrast')) {
+        const { contrast, ...fields } = input;
+        if (!contrast || typeof contrast !== 'object' || Array.isArray(contrast))
+            throw Error('无效 contrast');
         input = fields;
     }
     // CLI 的显式覆盖优先，外部列表未指定全局值时保留每一笔的渠道。
@@ -54,7 +68,7 @@ export function generate(input = {}, cfg = {}, index = 0) {
     }
     const opts = cfg.dataset || {},
         b = cfg.business || {},
-        seed = (opts.seed ?? 42) + ':' + index;
+        seed = (opts.seed ?? 42) + ':' + visualIndex;
     const rng = (name) => random(seed + ':' + name);
     const r = rng('business'),
         serial = rng('serial'),

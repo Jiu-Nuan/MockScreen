@@ -50,6 +50,12 @@ export function generatePayment(input, cfg, env, options) {
     if (manual)
         for (const k of fields)
             if (!input[k] && !(k === 'amount' && input.amountCents)) throw Error('缺少 ' + k);
+    if (
+        input.timeLabel != null &&
+        (typeof input.timeLabel !== 'string' ||
+            !['支付时间', '创建时间', '预计到账', '实际到账'].includes(input.timeLabel))
+    )
+        throw Error('无效时间字段');
     const preset = MERCHANT_PRESETS.find((m) => m.name === input.merchant) || pick(MERCHANT_PRESETS);
     const ranges = b.amount?.ranges || [
         { minCents: preset.min * 100, maxCents: preset.max * 100, weight: 1 },
@@ -174,6 +180,7 @@ export function generatePayment(input, cfg, env, options) {
         time: (a.refundedAt || a.receivedAt || date(base)).slice(11, 16),
         battery: int(...(status.batteryRange || [5, 100]), bar),
     };
+    if (input.timeLabel) controls.timeLabel = input.timeLabel;
     options.customizeControls?.(controls, { id, business: a, env, pick });
     return {
         template: id,

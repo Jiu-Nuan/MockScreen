@@ -35,6 +35,12 @@ export function linkedGroups() {
     }
     return {
         add(i, input, job) {
+            // 对照样本由显式语义覆盖驱动，视觉种子相同但属于独立开发样本，
+            // 不能因复用布局内的交易号而互相判成同页多视图。
+            if (Object.hasOwn(input, 'contrast')) {
+                keys[i] = 'contrast:' + (input.groupId || i);
+                return;
+            }
             const ids = [];
             if (input.groupId) ids.push('group:' + input.groupId);
             for (const v of input.transactions || [input]) {

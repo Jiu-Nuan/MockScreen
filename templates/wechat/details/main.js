@@ -228,6 +228,7 @@ export const template = {
 
         // --- [保留] 绘制账单详情列表 ---
         const dl = config.detailsList;
+        const timeLabel = controls.timeLabel || '支付时间';
         let currentY = dl.startY;
         
         const drawDetailRow = (label, value, value2 = null) => {
@@ -264,7 +265,7 @@ export const template = {
         }
         
         drawDetailRow('当前状态', controls.status);
-        drawDetailRow('支付时间', formattedPaymentTime);
+        drawDetailRow(timeLabel, formattedPaymentTime);
         drawDetailRow('商品', controls.product);
         drawDetailRow('商户全称', controls.merchantFullName);
         const acquirer = controls.acquirer?.trim();

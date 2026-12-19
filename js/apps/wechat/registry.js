@@ -68,6 +68,7 @@ const templates = {
         eventKind: 'payment',
         direction: 'expense',
         status: '支付成功',
+        optionalFields: ['timeLabel'],
         themes: { light: 'existing', dark: 'derived' },
     },
 };
